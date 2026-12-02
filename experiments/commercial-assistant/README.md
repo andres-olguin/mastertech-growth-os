@@ -1,0 +1,3 @@
+# Sandbox asistente comercial
+
+Prototipo determinista aislado, no chatbot IA conectado. Ejecutar `node --test experiments/commercial-assistant/assistant.test.mjs`. 11 comprobaciones equivalentes pasaron en JavaScript V8 al preparar el commit; no se ejecutó Node/CI en el repositorio. El estado es volátil, deduplicación acotada; no usar en producción. Siguiente: persistencia cifrada, autenticación webhook, opt-in/ventana, integración Meta oficial, política por canal, proveedor IA con contexto aprobado y evaluación de salida, presupuesto, telemetría sin PII, control humano y pruebas adversariales. Ningún mensaje se envía ni se almacena. Referencia: issue #8 y PR gobierno #55.
