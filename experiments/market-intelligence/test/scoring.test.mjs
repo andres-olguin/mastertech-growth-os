@@ -49,3 +49,30 @@ test("oportunidad: valida prestación ofrecible, fechas y moneda; cobros posible
   const p = payForecast(db); assert.equal(p.rows.length, 1); assert.equal(p.totals.CLP, 150000); assert.match(p.note, /no son ingresos/);
   setStage(db, id, "perdido"); assert.equal(payForecast(db).rows.length, 0);
 });
+
+// --- Gemini: presupuesto y compuertas ---
+import { geminiConfig, draftWithGemini, spentThisMonth } from "../gemini.mjs";
+import { importCsv } from "../store.mjs";
+import { readFileSync } from "node:fs";
+const ON = { GEMINI_ENABLED: "1", GEMINI_API_KEY: "k", GEMINI_CREDITS_VERIFIED: "1", GEMINI_BUDGET_USD: "0.001", GEMINI_PRICE_IN_PER_M: "0.3", GEMINI_PRICE_OUT_PER_M: "2.5" };
+const text = "Hola equipo, somos MasterTech. Vimos que su negocio podría simplificar cotizaciones y seguimiento. ¿Les parece una llamada breve de diagnóstico? Pueden pedirnos no recibir más mensajes.";
+const okFetch = usage => async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }], usageMetadata: usage }) });
+const sample = () => { const db = emptyDb(); importCsv(db, readFileSync(new URL("../data/synthetic.csv", import.meta.url), "utf8")); return [db, Object.values(db.companies).find(c => c.name.includes("Eventos"))]; };
+test("gemini: gasto real por usageMetadata se acumula por mes y bloquea al agotar presupuesto", async () => {
+  const [db, c] = sample(); const cfg = geminiConfig({ ...ON, GEMINI_BUDGET_USD: "0.01" });
+  const r1 = await draftWithGemini(c, { cfg, db, run: { calls: 0 }, fetchImpl: okFetch({ promptTokenCount: 300, candidatesTokenCount: 80 }), today: "2026-12-14" });
+  assert.equal(r1.source, "gemini"); assert.ok(spentThisMonth(db, "2026-12-14") > 0 && spentThisMonth(db, "2026-12-20") === spentThisMonth(db, "2026-12-14"));
+  const tight = geminiConfig({ ...ON, GEMINI_BUDGET_USD: "0.0001" });
+  const r2 = await draftWithGemini(c, { cfg: tight, db, run: { calls: 0 }, fetchImpl: okFetch(), today: "2027-01-02" });
+  assert.equal(r2.source, "plantilla"); assert.match(r2.fallbackReason, /presupuesto/);
+});
+test("gemini: sin usageMetadata se cobra el peor caso; red caída también consume", async () => {
+  const [db, c] = sample(); const cfg = geminiConfig({ ...ON, GEMINI_BUDGET_USD: "1" });
+  await draftWithGemini(c, { cfg, db, run: { calls: 0 }, fetchImpl: okFetch(undefined), today: "2026-12-14" }); const a = spentThisMonth(db, "2026-12-14"); assert.ok(a > 0);
+  await draftWithGemini(c, { cfg, db, run: { calls: 0 }, fetchImpl: async () => { throw new Error("x"); }, today: "2026-12-14" }); assert.ok(spentThisMonth(db, "2026-12-14") > a);
+});
+test("gemini: con datos reales exige aprobación de envío al proveedor", async () => {
+  const [db, c] = sample(); db.mode = "real"; let calls = 0; const f = async () => { calls++; return okFetch({})(); };
+  const r = await draftWithGemini(c, { cfg: geminiConfig(ON), db, fetchImpl: f, today: "d" }); assert.equal(calls, 0); assert.match(r.fallbackReason, /aprobación/);
+  await draftWithGemini(c, { cfg: geminiConfig({ ...ON, GEMINI_DATA_APPROVED: "1" }), db, fetchImpl: f, today: "d" }); assert.equal(calls, 1);
+});

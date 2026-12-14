@@ -100,14 +100,17 @@ test("gemini desactivado por defecto, incluso con clave sin GEMINI_ENABLED", () 
   assert.equal(geminiConfig({}).enabled, false);
   assert.equal(geminiConfig({ GEMINI_API_KEY: "k" }).enabled, false);
   assert.equal(geminiConfig({ GEMINI_ENABLED: "1" }).enabled, false);
-  assert.equal(geminiConfig({ GEMINI_ENABLED: "1", GEMINI_API_KEY: "k" }).enabled, true);
+  assert.equal(geminiConfig({ GEMINI_ENABLED: "1", GEMINI_API_KEY: "k" }).enabled, false); // faltan créditos/presupuesto/precios
+  assert.equal(geminiConfig(ON).enabled, true);
+  for (const k of ["GEMINI_CREDITS_VERIFIED", "GEMINI_BUDGET_USD", "GEMINI_PRICE_IN_PER_M", "GEMINI_PRICE_OUT_PER_M"]) assert.equal(geminiConfig({ ...ON, [k]: "" }).enabled, false, k);
 });
 test("gemini desactivado: usa plantilla y NO llama a la red", async () => {
   const { db } = fresh(); let calls = 0;
   const r = await draftWithGemini(byName(db, "Eventos"), { cfg: geminiConfig({}), db, fetchImpl: () => { calls++; } });
   assert.equal(calls, 0); assert.equal(r.source, "plantilla"); assert.match(r.fallbackReason, /desactivado/);
 });
-const cfgOn = (extra = {}) => geminiConfig({ GEMINI_ENABLED: "1", GEMINI_API_KEY: "clave-falsa", ...extra });
+const ON = { GEMINI_ENABLED: "1", GEMINI_API_KEY: "clave-falsa", GEMINI_CREDITS_VERIFIED: "1", GEMINI_BUDGET_USD: "1", GEMINI_PRICE_IN_PER_M: "0.3", GEMINI_PRICE_OUT_PER_M: "2.5" };
+const cfgOn = (extra = {}) => geminiConfig({ ...ON, ...extra });
 const okText = "Hola equipo, somos MasterTech. Vimos que su negocio podría simplificar cotizaciones y seguimiento. ¿Les parece una llamada breve de diagnóstico? Pueden pedirnos no recibir más mensajes.";
 const okFetch = text => async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text }] } }] }) });
 test("gemini activo: usa la respuesta válida y cuenta consumo", async () => {
