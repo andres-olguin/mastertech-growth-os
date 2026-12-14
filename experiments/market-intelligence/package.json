@@ -1,0 +1,6 @@
+{
+  "name": "market-intelligence",
+  "private": true,
+  "description": "Herramienta local de inteligencia comercial (sin dependencias)",
+  "scripts": { "test": "node --test", "start": "node cli.mjs" }
+}

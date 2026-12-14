@@ -4,7 +4,6 @@ import { dirname } from "node:path";
 import { parseCsv } from "./csv.mjs";
 import { NA, normCountry, normIndustry, normSize, normDomain, normName, titleCase, companyId, fold } from "./normalize.mjs";
 import { scoreCompany, DEFAULT_CONFIG } from "./scoring.mjs";
-import { NEED_TO_SERVICE } from "./catalog.mjs";
 
 export const STAGES = ["nuevo", "calificado", "borrador_listo", "contactado", "respondio", "diagnostico", "propuesta", "ganado", "perdido", "no_contactar"];
 const FORWARD_BLOCKED = new Set(["ganado", "perdido", "no_contactar"]); // etapas finales
@@ -115,4 +114,3 @@ export function select(db, { minScore = 0, country, industry, stage, top, ids } 
   l.sort((a, b) => b.scoring.score - a.scoring.score || a.name.localeCompare(b.name));
   return top ? l.slice(0, top) : l;
 }
-export const KNOWN_NEEDS = Object.keys(NEED_TO_SERVICE);

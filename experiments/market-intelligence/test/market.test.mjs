@@ -139,8 +139,8 @@ test("gemini: error HTTP o de red cae a plantilla sin lanzar", async () => {
 });
 test("gemini: no envía a empresas no_contactar y el prompt no filtra la clave ni contactos", async () => {
   const { db } = fresh(); const c = byName(db, "Eventos"); let calls = 0;
-  assert.ok(!buildPrompt(c, "automatizacion").includes("clave-falsa"));
-  assert.ok(!/@|https?:/.test(buildPrompt(c, "automatizacion")));
+  assert.ok(!buildPrompt(c, "T05").includes("clave-falsa"));
+  assert.ok(!/@|https?:/.test(buildPrompt(c, "T05")));
   setStage(db, c.id, "no_contactar");
   const r = await draftWithGemini(c, { cfg: cfgOn(), db, fetchImpl: () => { calls++; } }); assert.equal(r.ok, false); assert.equal(calls, 0);
 });
