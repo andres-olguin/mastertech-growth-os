@@ -2,9 +2,10 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseCsv } from "./csv.mjs";
+import { isOffered } from "./catalog.mjs";
 import { SOURCES, allowedFor } from "./sources.mjs";
 import { NA, normCountry, normIndustry, normSize, normDomain, normName, titleCase, companyId, fold } from "./normalize.mjs";
-import { scoreCompany, DEFAULT_CONFIG } from "./scoring.mjs";
+import { scoreCompany, DEFAULT_CONFIG, DECISOR } from "./scoring.mjs";
 
 export const STAGES = ["nuevo", "calificado", "borrador_listo", "contactado", "respondio", "diagnostico", "propuesta", "ganado", "perdido", "no_contactar"];
 const FORWARD_BLOCKED = new Set(["ganado", "perdido", "no_contactar"]); // etapas finales
@@ -44,6 +45,7 @@ function fromRow(r, allowed, nowIso) {
     needs: [...new Set(needs)], needMeta, social,
     sources: [{ name: source, url: r.fuente_url || "", note: sanitize(r.nota || "", warnings, "nota"), license: SOURCES[source]?.licencia || "", retrievedAt: nowIso }],
     stage: "nuevo", followups: [], doNotContact: false,
+    decisorAccess: "sin_dato", contactBasis: "", contactChannel: "", opp: { service: "", amount: null, currency: "", decisionDate: "", payDate: "" },
   };
   return { company: c, warnings };
 }
@@ -80,7 +82,7 @@ export function importRows(db, rows, { allowedSources, config = DEFAULT_CONFIG, 
       for (const k of keysOf(c)) index.set(k, c.id);
     }
   });
-  for (const id of touched) { const c = rescore(db.companies[id], config); if (c.stage === "nuevo" && c.scoring.score >= 45 && c.scoring.services.length) c.stage = "calificado"; }
+  for (const id of touched) { const c = rescore(db.companies[id], config); if (c.stage === "nuevo" && c.scoring.score >= 40 && c.scoring.services.length) c.stage = "calificado"; }
   db.events.push({ at: now.toISOString(), type: "import", added: rep.added, merged: rep.merged, rejected: rep.rejected.length });
   return rep;
 }
@@ -94,10 +96,38 @@ export function setStage(db, id, stage, note = "", now = new Date()) {
   if (!STAGES.includes(stage)) throw new Error(`etapa inválida: ${stage}. Válidas: ${STAGES.join(", ")}`);
   if (c.doNotContact && stage !== "no_contactar" && stage !== "perdido") throw new Error("empresa marcada no_contactar: no se puede avanzar");
   if (FORWARD_BLOCKED.has(c.stage) && c.stage !== stage) throw new Error(`etapa final (${c.stage}): no se reabre automáticamente`);
+  if (stage === "contactado" && !(c.contactBasis && c.contactChannel)) throw new Error("antes de 'contactado' registre base de licitud y canal (comando: contacto)");
   const from = c.stage; c.stage = stage;
   if (stage === "no_contactar") { c.doNotContact = true; c.followups = c.followups.filter(f => f.done); }
   db.events.push({ at: now.toISOString(), type: "stage", id, from, to: stage, note });
   return c;
+}
+export const CHANNELS = ["formulario_web", "correo_corporativo_generico", "linkedin_manual", "referido", "entrante", "whatsapp_entrante", "telefono_comercial", "presencial"];
+const ISO = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
+export function setContact(db, id, { basis, channel, decisorAccess }) {
+  const c = db.companies[id]; if (!c) throw new Error("empresa no encontrada");
+  if (channel !== undefined) { if (!CHANNELS.includes(channel)) throw new Error(`canal no permitido: ${channel}. Válidos: ${CHANNELS.join(", ")} (no hay prospección en frío por WhatsApp)`); c.contactChannel = channel; }
+  if (basis !== undefined) c.contactBasis = String(basis).slice(0, 300);
+  if (decisorAccess !== undefined) { if (!(decisorAccess in DECISOR)) throw new Error("acceso al decisor inválido: " + Object.keys(DECISOR).join(", ")); c.decisorAccess = decisorAccess; }
+  rescore(c); return c;
+}
+export function setOpportunity(db, id, o) {
+  const c = db.companies[id]; if (!c) throw new Error("empresa no encontrada");
+  const n = { ...c.opp };
+  if (o.service !== undefined) { if (o.service && !isOffered(o.service)) throw new Error("prestación no ofrecible (bloqueada, planificada o inexistente): " + o.service); n.service = o.service; }
+  if (o.amount !== undefined) { const a = o.amount === null || o.amount === "" ? null : Number(o.amount); if (a !== null && !(Number.isFinite(a) && a >= 0)) throw new Error("monto inválido"); n.amount = a; }
+  if (o.currency !== undefined) { if (o.currency && !["CLP", "MXN", "EUR", "USD"].includes(o.currency)) throw new Error("moneda inválida"); n.currency = o.currency; }
+  for (const k of ["decisionDate", "payDate"]) if (o[k] !== undefined) { if (o[k] && !ISO(o[k])) throw new Error(k + " inválida (AAAA-MM-DD)"); n[k] = o[k]; }
+  if (n.amount !== null && !n.currency) throw new Error("indique la moneda del monto estimado");
+  c.opp = n; rescore(c); return c;
+}
+// Cobros posibles: estimaciones MANUALES de oportunidades vivas; no son ingresos ni pronósticos.
+export function payForecast(db) {
+  const live = c => !["perdido", "no_contactar"].includes(c.stage) && c.opp?.payDate;
+  const rows = Object.values(db.companies).filter(live).map(c => ({ id: c.id, name: c.name, stage: c.stage, service: c.opp.service, payDate: c.opp.payDate, amount: c.opp.amount, currency: c.opp.currency, reconcile: c.stage === "ganado" }))
+    .sort((a, b) => a.payDate.localeCompare(b.payDate));
+  const totals = {}; for (const r of rows) if (r.amount != null) totals[r.currency] = (totals[r.currency] || 0) + r.amount;
+  return { rows, totals, note: "Estimaciones registradas manualmente; no son ingresos ni cobros confirmados. Los cobros reales se concilian en el registro privado." };
 }
 export function addFollowup(db, id, date, note = "") {
   const c = db.companies[id]; if (!c) throw new Error("empresa no encontrada");

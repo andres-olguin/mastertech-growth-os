@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { openStore } from "./storage.mjs";
 import { parseCsv } from "./csv.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
-import { importRows, rescore, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES } from "./store.mjs";
+import { importRows, rescore, setContact, setOpportunity, payForecast, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES } from "./store.mjs";
 import { ADAPTERS } from "./adapters.mjs";
 import { SOURCES } from "./sources.mjs";
 import { exportCsv, exportJson } from "./export.mjs";
@@ -27,6 +27,8 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
   draft <id> [--gemini]            Borrador para revisión humana (no se envía)
   stage <id> <etapa> [--note t]    Etapas: ${STAGES.join(", ")}
   webaudit [<id>] [--limit N]      Análisis web no intrusivo (1 petición/sitio, respeta robots.txt); "?" = inferencia
+  contacto <id> --base "licitud" --canal <canal> [--decisor referido|entrante|contacto_directo_autorizado|canal_generico_publico]
+  oportunidad <id> --servicio T01 [--monto N --moneda CLP] [--decision AAAA-MM-DD] [--cobro AAAA-MM-DD] | cobros
   followup <id> <AAAA-MM-DD> [--note t] | followups [--due AAAA-MM-DD] | done <id> <fecha>
   report                           Resumen del pipeline`;
 
@@ -65,6 +67,9 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
         const a = await auditSite(c.domain, { industry: c.industry, now, fetchImpl: opt.fetchImpl }); applyAudit(c, a); rescore(c);
         out(`${c.name}: ${a.skipped ? "omitido (" + a.skipped + ")" : a.reachable ? "ok" : "sin respuesta"} | necesidades: ${a.needs.map(n => n.need + (n.kind === "inferencia" ? "?" : "")).join(", ") || "-"}`);
         if (list.length > 1) await new Promise(r => setTimeout(r, 1500)); } break; }
+    case "contacto": { const i = id(); setContact(db, i, { basis: opt.base, channel: opt.canal, decisorAccess: opt.decisor }); out("Datos de contacto/licitud actualizados."); break; }
+    case "oportunidad": { const i = id(); setOpportunity(db, i, { service: opt.servicio, amount: opt.monto, currency: opt.moneda, decisionDate: opt.decision, payDate: opt.cobro }); out("Oportunidad actualizada."); break; }
+    case "cobros": { dirty = false; const p = payForecast(db); p.rows.forEach(r => out(`${r.payDate}  ${r.id}  ${r.name}  ${r.service || "-"}  ${r.amount ?? "?"} ${r.currency}  ${r.reconcile ? "[conciliar]" : ""}`)); out(JSON.stringify(p.totals) + "  — " + p.note); break; }
     case "stage": setStage(db, id(), pos[2], opt.note || "", now); out("Etapa actualizada."); break;
     case "followup": addFollowup(db, id(), pos[2], opt.note || ""); out("Seguimiento agendado."); break;
     case "done": completeFollowup(db, id(), pos[2]); out("Seguimiento completado."); break;

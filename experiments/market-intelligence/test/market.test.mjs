@@ -51,7 +51,7 @@ test("datos de contacto personal se descartan", () => {
 test("sin dato verificable no se inventa clasificación", () => {
   const { db } = fresh(); const b = byName(db, "Boutique");
   assert.equal(b.country, "sin_dato"); assert.equal(b.size, "sin_dato");
-  assert.match(b.scoring.factors.find(f => f.factor === "mercado").reason, /sin dato/);
+  assert.match(b.scoring.factors.find(f => f.factor === "encaje_comercial").reason, /sin_dato/);
 });
 test("scoring explicable: puntos suman y cada factor tiene razón", () => {
   const { db } = fresh(); const c = byName(db, "Eventos");
@@ -65,7 +65,7 @@ test("scoring: empresa sin necesidades puntúa menos que una con necesidades", (
   assert.equal(byName(db, "Colegio").scoring.services.length, 0);
 });
 test("exportación selecciona por score y no incluye contactos", () => {
-  const { db } = fresh(); const sel = select(db, { minScore: 70 });
+  const { db } = fresh(); const sel = select(db, { minScore: 50 });
   const out = exportCsv(sel);
   assert.ok(sel.length > 0 && sel.length < 10); assert.match(out.split("\n")[0], /^id,empresa,pais/);
   assert.ok(!/@correo|\+56/.test(out));
@@ -153,6 +153,8 @@ test("CLI: import → list → draft → stage → followup → export → repor
   await run("list", "--min-score", "40");
   const id = lines.find(l => l.includes("Eventos Demo")).split(" ")[0];
   await run("draft", id); assert.ok(lines.some(l => /BORRADOR/.test(l)));
+  await assert.rejects(() => run("stage", id, "contactado"), /licitud/);
+  await run("contacto", id, "--base", "interés previo registrado", "--canal", "formulario_web", "--decisor", "referido");
   await run("stage", id, "contactado", "--note", "contacto manual aprobado");
   await run("followup", id, "2026-12-15", "--note", "enviar diagnóstico"); await run("followups", "--due", "2026-12-20");
   assert.ok(lines.some(l => l.startsWith("2026-12-15")));
