@@ -42,6 +42,7 @@ Prefijos SCIAN útiles: `54` servicios profesionales, `62` salud, `72` restauran
 4. `node cli.mjs webaudit --real --limit 50` (una petición por sitio, respeta robots.txt) y revise la pestaña "Prioritarias".
 
 ## 5. Exportaciones con datos reales
+- Toda fila exportada (CSV y JSON) lleva la columna `atribucion`, p. ej. `Fuente: INEGI, Directorio Estadístico Nacional de Unidades Económicas (DENUE), importado 2026-12-14`. Si comparte o publica datos derivados del DENUE, conserve esa columna.
 - `export` en modo real **se niega** a escribir dentro de cualquier carpeta con `.git` o dentro de este repositorio. Use una ruta externa: `node cli.mjs export --real --out "$env:LOCALAPPDATA\MasterTechGrowthOS\exports\oportunidades.csv" --min-score 40`.
 - El botón de exportar de la interfaz descarga por el navegador: revise que la carpeta de Descargas **no** esté dentro de un repositorio. Los CSV exportados contienen datos empresariales reales: trátelos como confidenciales.
 - Red de seguridad adicional: `.gitignore` excluye `*.enc`, `*.enc.bak`, `private/` y `real-market-intel*`; antes de cada commit ejecute `git status` y no use `git add .` sin mirar.
@@ -67,4 +68,4 @@ Copia el `.enc` con fecha, comprueba el hash y **abre la copia** con la frase pa
 Sigue **desactivado**. Se activa solo con todas las compuertas del README (créditos verificados, presupuesto y precios vigentes). No lo active hasta confirmar los créditos.
 
 ## 8. Decisión operativa de catálogo para Operación Fénix (propuesta de Dirección, 2026-12-14)
-Habilitación comercial propuesta: **M01, M03, M04, C01, C02**, sujetos a capacidad, alcance y precio confirmado por Dirección. **M02, MS01, MS02, S01**: evaluación individual. **MS03, S02**: restringidos. **Ciberseguridad**: evaluación técnica y autorización específica. Es una decisión operativa de Fénix, **no** una ratificación general del catálogo N04. El código mantiene por ahora los estados de la etapa 2 (ver `catalog.mjs`); alinearlos a esta decisión es un cambio separado que debe quedar registrado en la revisión.
+Habilitación comercial propuesta: **M01, M03, M04, C01, C02**, sujetos a capacidad, alcance y precio confirmado por Dirección. **M02, MS01, MS02, S01**: evaluación individual. **MS03, S02**: restringidos. **Ciberseguridad**: evaluación técnica y autorización específica. Es una decisión operativa de Fénix, **no** una ratificación general del catálogo N04. Ya está reflejada en `catalog.mjs`: `ofertable` (Technology), `habilitado` (M01, M03, M04, C01, C02), `evaluacion` (M02, MS01, MS02, S01; se sugieren con aviso y no se priorizan), `restringido` (MS03, S02, CY; nunca se sugieren).

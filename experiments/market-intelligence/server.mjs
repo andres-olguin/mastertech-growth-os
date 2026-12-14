@@ -9,7 +9,7 @@ import { parseCsv } from "./csv.mjs";
 import { importRows, resolveId, setStage, setContact, setOpportunity, addFollowup, completeFollowup, dueFollowups, payForecast, select, rescore, STAGES, CHANNELS } from "./store.mjs";
 import { ADAPTERS } from "./adapters.mjs";
 import { DECISOR } from "./scoring.mjs";
-import { CATALOG, isOffered } from "./catalog.mjs";
+import { CATALOG, isOffered, isSellable } from "./catalog.mjs";
 import { exportCsv, exportJson } from "./export.mjs";
 import { templateDraft } from "./drafts.mjs";
 import { geminiConfig, draftWithGemini, spentThisMonth } from "./gemini.mjs";
@@ -38,7 +38,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     for (const c of Object.values(db.companies)) { for (const k of ["country", "region", "city", "industry", "size", "stage"]) f[k][c[k]] = (f[k][c[k]] || 0) + 1; for (const s of c.scoring.services) f.service[s.service] = (f.service[s.service] || 0) + 1; } return f; };
   const status = () => { const g = geminiConfig(env); return { mode: store.mode, companies: Object.keys(db.companies).length, gemini: { enabled: g.enabled, blockers: g.blockers, budgetUsd: g.budgetUsd, spentUsd: spentThisMonth(db, today()) },
     stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
-  const priority = () => Object.values(db.companies).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => s.estado === "ofertable"))
+  const priority = () => Object.values(db.companies).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => isSellable(s.estado)))
     .sort((a, b) => b.scoring.score - a.scoring.score).slice(0, 25).map(c => ({ ...summary(c), action: nextAction(c) }));
   const nextAction = c => !c.web && c.domain ? "Analizar sitio web" : !c.contactBasis ? "Registrar base de licitud y canal" : c.decisorAccess === "sin_dato" ? "Identificar acceso al decisor" :
     !c.opp?.service ? "Definir prestación a ofrecer" : c.stage === "calificado" || c.stage === "nuevo" ? "Generar y revisar borrador" : c.followups.some(f => !f.done) ? "Cumplir seguimiento" : "Agendar próximo seguimiento";

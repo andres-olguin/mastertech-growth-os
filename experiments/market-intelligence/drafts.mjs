@@ -14,6 +14,7 @@ export function templateDraft(c) {
   const body = `Hola, equipo de ${c.name}. Somos MasterTech, y revisando información pública de su negocio${place} observamos: ${obs}. ` +
     `Podríamos conversar sobre ${svc.pitch}. Si le interesa, le proponemos una breve llamada de diagnóstico sin compromiso. ` +
     `Si prefiere no recibir mensajes nuestros, avíselo y lo respetaremos.`;
-  const pilot = main.estado === "piloto" ? ` Prestación en estado PILOTO (${svc.puerta}): Dirección debe confirmar ejecutor, capacidad y alcance antes de ofrecerla.` : "";
+  const pilot = main.estado === "evaluacion" ? ` Prestación en EVALUACIÓN INDIVIDUAL (${svc.puerta}): Dirección debe evaluarla y confirmar ejecutor, capacidad y alcance antes de ofrecerla.`
+    : main.estado === "habilitado" ? ` Prestación habilitada para Fénix (${svc.puerta}): sujeta a capacidad, alcance y precio confirmados por Dirección antes de comprometer.` : "";
   return { ok: true, source: "plantilla", text: body, disclaimer: DISCLAIMER + pilot, service: main.service, estado: main.estado };
 }

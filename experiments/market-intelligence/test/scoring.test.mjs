@@ -24,8 +24,8 @@ test("fecha de decisión vencida no suma plazo", () => {
   const s = scoreCompany(base({ needs: ["sin_sitio_web"], opp: { decisionDate: "2026-01-01" } }), { targetCountries: ["CL"], extendedCountries: [], idealSizes: [], today: "2026-12-14" });
   assert.equal(fcts(s).plazo_contratacion.points, 0);
 });
-test("prestaciones solo piloto rinden menos encaje y lo explican; país sin dato penaliza", () => {
-  const ofer = scoreCompany(base({ needs: ["sin_sitio_web"] })), pil = scoreCompany(base({ needs: ["sin_redes_enlazadas"] }));
+test("prestaciones solo en evaluación rinden menos encaje y lo explican; país sin dato penaliza", () => {
+  const ofer = scoreCompany(base({ needs: ["sin_sitio_web"] })), pil = scoreCompany(base({ needs: ["servicios_digitales_dispersos"] }));
   assert.ok(fcts(ofer).encaje_comercial.points > fcts(pil).encaje_comercial.points); assert.match(fcts(pil).encaje_comercial.reason, /Dirección/);
   assert.ok(fcts(scoreCompany(base({ needs: ["sin_sitio_web"], country: "sin_dato" }))).encaje_comercial.points < fcts(ofer).encaje_comercial.points);
 });

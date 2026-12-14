@@ -25,7 +25,7 @@ La base real es AES-256-GCM (scrypt), se **niega a escribirse dentro de un repos
 ## Flujo diario sugerido
 1. **Importar** relaciones propias/referidos (`--adapter generic` con mapa de columnas) y/o una fuente abierta (`denue`, `ocds`, `osm`) → ver [docs/FUENTES.md](docs/FUENTES.md) para licencias y límites.
 2. **Analizar sitios** (`webaudit` o botón en la ficha): detecta necesidades observables (sin HTTPS, sin viewport, SEO básico, contacto, accesibilidad, lentitud…) como **hecho** con evidencia, o como **inferencia** marcada con `?`.
-3. **Priorizar** en la pestaña *Prioritarias* (solo prestaciones *ofertables*; las *piloto* se señalan y requieren confirmación de Dirección; bloqueadas/planificadas jamás se sugieren).
+3. **Priorizar** en la pestaña *Prioritarias* (solo prestaciones *ofertables* y *habilitadas*; las *en evaluación* se señalan y requieren evaluación individual de Dirección; las *restringidas* jamás se sugieren).
 4. **Registrar contacto y licitud** (canal permitido + base) y acceso al decisor → habilita `contactado`. No hay WhatsApp en frío.
 5. **Oportunidad:** prestación, monto/moneda, fecha de decisión y cobro **estimados** (manuales, privados) → pestaña *Cobros posibles* (no son ingresos).
 6. **Borrador** (plantilla o Gemini), **exportar** selección (CSV/JSON), **seguimientos**.
@@ -33,7 +33,7 @@ La base real es AES-256-GCM (scrypt), se **niega a escribirse dentro de un repos
 ## Componentes
 | Archivo | Función |
 |---|---|
-| `catalog.mjs` | 18 prestaciones de N04 v0.2 + CY, con estado `ofertable/piloto/bloqueado/planificado` (N03/N04, **EN_REVISION**, sin precios) |
+| `catalog.mjs` | 18 prestaciones de N04 v0.2 + CY, con estado `ofertable/habilitado/evaluacion/restringido` según la decisión operativa de Fénix (N03/N04 **EN_REVISION**, sin precios) |
 | `sources.mjs`, `adapters.mjs` | Registro de fuentes (licencia, atribución, verificación) y adaptadores `generic`, `denue`, `ocds`, `osm` (leen archivos; sin red; descartan teléfonos/correos) |
 | `storage.mjs` | Modo sintético (JSON en `.data/`) y modo real cifrado fuera del repo |
 | `webaudit.mjs` | Análisis web no intrusivo: portada + robots.txt, UA identificable, bloqueo de IP privadas, límites de tiempo/tamaño |
@@ -60,6 +60,6 @@ Se activa **solo** si concurren: `GEMINI_ENABLED=1`, `GEMINI_API_KEY`, `GEMINI_C
 3. **Gemini real NO ejecutado:** faltan clave, créditos verificados y precios vigentes; modelo por defecto sin verificar.
 4. **Base legal de tratamiento** (Ley 19.628/21.719, LFPDPPP, RGPD) no dictaminada: negocios de persona natural pueden contener datos personales. Requiere revisión profesional antes de operar a escala. El score, aunque explicable, no debe usarse para discriminar.
 5. **Pesos del scoring sin calibrar** con resultados reales (hoy 0 prospectos calificados en #9). El análisis web es una medición única desde un equipo; no es Lighthouse ni auditoría.
-6. Catálogo N04 está **EN_REVISION**: los estados `ofertable/piloto` son una lectura de N03/N04, no aprobación; sin precios (los precios los fija Dirección).
+6. Catálogo N04 está **EN_REVISION**: los estados reflejan la decisión operativa de Fénix (2026-12-14), **no** una ratificación general de N04; sin precios (los precios los fija Dirección).
 7. Sin multiusuario, autenticación de usuarios ni integración con `apps/api`/Prisma; sin envíos (deliberado).
 8. Windows: permisos del `.enc` vía `icacls` en mejor esfuerzo; sin respaldo automático fuera de `.bak`.
