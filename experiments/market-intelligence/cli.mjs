@@ -2,20 +2,19 @@
 // Herramienta local de inteligencia comercial. Sin envíos, sin red salvo Gemini opcional y explícito (--gemini).
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { dirname, join } from "node:path";
-import { loadDb, saveDb, importCsv, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES, DEFAULT_SOURCES } from "./store.mjs";
+import { openStore } from "./storage.mjs";
+import { importCsv, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES, DEFAULT_SOURCES } from "./store.mjs";
 import { exportCsv, exportJson } from "./export.mjs";
 import { templateDraft } from "./drafts.mjs";
 import { geminiConfig, draftWithGemini } from "./gemini.mjs";
 
-const here = dirname(fileURLToPath(import.meta.url));
 function parseArgs(argv) {
   const pos = [], opt = {};
   for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith("--")) { const k = argv[i].slice(2); const nx = argv[i + 1]; if (nx && !nx.startsWith("--")) { opt[k] = nx; i++; } else opt[k] = true; } else pos.push(argv[i]); }
   return { pos, opt };
 }
 const line = c => `${c.id}  ${String(c.scoring.score).padStart(3)}  ${c.scoring.priority.padEnd(5)} ${c.country}  ${c.stage.padEnd(14)} ${c.name}`;
-const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo.json; por defecto .data/market-intel.json)
+const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = modo datos reales cifrado, requiere MI_PASSPHRASE)
   import <csv>                     Importa, normaliza, deduplica y puntúa (solo fuentes autorizadas)
   list [--country CL] [--min-score N] [--stage X] [--top N]
   show <id>                        Ficha y explicación del score
@@ -27,8 +26,8 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo.json; por d
 
 export async function main(argv, { out = console.log, now = new Date() } = {}) {
   const { pos, opt } = parseArgs(argv); const cmd = pos[0];
-  const dbPath = opt.db || join(here, ".data", "market-intel.json");
-  const db = loadDb(dbPath); let dirty = true;
+  const store = openStore({ real: !!opt.real, path: opt.db, env: process.env });
+  const db = store.load(); let dirty = true;
   const id = () => resolveId(db, pos[1]);
   switch (cmd) {
     case "import": {
@@ -58,6 +57,6 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
       out(`Prioridad alta: ${all.filter(c => c.scoring.priority === "alta").length} | Gemini hoy: ${db.usage?.[now.toISOString().slice(0, 10)]?.gemini || 0}`); break; }
     default: dirty = false; out(HELP);
   }
-  if (dirty) saveDb(dbPath, db);
+  if (dirty) store.save(db);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2)).catch(e => { console.error("Error: " + e.message); process.exit(1); });
