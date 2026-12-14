@@ -1,0 +1,63 @@
+#!/usr/bin/env node
+// Herramienta local de inteligencia comercial. Sin envíos, sin red salvo Gemini opcional y explícito (--gemini).
+import { readFileSync, writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { loadDb, saveDb, importCsv, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES, DEFAULT_SOURCES } from "./store.mjs";
+import { exportCsv, exportJson } from "./export.mjs";
+import { templateDraft } from "./drafts.mjs";
+import { geminiConfig, draftWithGemini } from "./gemini.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+function parseArgs(argv) {
+  const pos = [], opt = {};
+  for (let i = 0; i < argv.length; i++) { if (argv[i].startsWith("--")) { const k = argv[i].slice(2); const nx = argv[i + 1]; if (nx && !nx.startsWith("--")) { opt[k] = nx; i++; } else opt[k] = true; } else pos.push(argv[i]); }
+  return { pos, opt };
+}
+const line = c => `${c.id}  ${String(c.scoring.score).padStart(3)}  ${c.scoring.priority.padEnd(5)} ${c.country}  ${c.stage.padEnd(14)} ${c.name}`;
+const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo.json; por defecto .data/market-intel.json)
+  import <csv>                     Importa, normaliza, deduplica y puntúa (solo fuentes autorizadas)
+  list [--country CL] [--min-score N] [--stage X] [--top N]
+  show <id>                        Ficha y explicación del score
+  export --out archivo.csv|.json [--ids a,b] [--min-score N] [--top N]
+  draft <id> [--gemini]            Borrador para revisión humana (no se envía)
+  stage <id> <etapa> [--note t]    Etapas: ${STAGES.join(", ")}
+  followup <id> <AAAA-MM-DD> [--note t] | followups [--due AAAA-MM-DD] | done <id> <fecha>
+  report                           Resumen del pipeline`;
+
+export async function main(argv, { out = console.log, now = new Date() } = {}) {
+  const { pos, opt } = parseArgs(argv); const cmd = pos[0];
+  const dbPath = opt.db || join(here, ".data", "market-intel.json");
+  const db = loadDb(dbPath); let dirty = true;
+  const id = () => resolveId(db, pos[1]);
+  switch (cmd) {
+    case "import": {
+      const r = importCsv(db, readFileSync(pos[1], "utf8"), { allowedSources: DEFAULT_SOURCES, now });
+      out(`Filas: ${r.rows} | nuevas: ${r.added} | fusionadas con existentes: ${r.merged} | duplicadas en archivo: ${r.duplicatesInFile} | rechazadas: ${r.rejected.length}`);
+      r.rejected.forEach(x => out(`  rechazada línea ${x.line} (${x.name}): ${x.reason}`)); r.warnings.forEach(w => out("  aviso: " + w)); break; }
+    case "list": { dirty = false;
+      select(db, { minScore: Number(opt["min-score"] || 0), country: opt.country, industry: opt.industry, stage: opt.stage, top: opt.top && Number(opt.top) }).forEach(c => out(line(c))); break; }
+    case "show": { dirty = false; const c = db.companies[id()]; out(line(c));
+      out(`  ${c.city}, ${c.region} | industria: ${c.industry} | tamaño: ${c.size} | web: ${c.domain || "sin dato"}`);
+      out(`  necesidades: ${c.needs.join(", ") || "-"} | fuentes: ${c.sources.map(s => s.name).join(", ")}`);
+      c.scoring.factors.forEach(f => out(`  ${f.factor.padEnd(15)} ${String(f.points).padStart(2)}/${f.max}  ${f.reason}`)); break; }
+    case "export": { dirty = false; if (!opt.out) throw new Error("falta --out");
+      const list = select(db, { minScore: Number(opt["min-score"] || 0), top: opt.top && Number(opt.top), ids: opt.ids && String(opt.ids).split(",").map(s => resolveId(db, s)) });
+      writeFileSync(opt.out, opt.out.endsWith(".json") ? exportJson(list) : exportCsv(list)); out(`Exportadas ${list.length} oportunidades a ${opt.out}`); break; }
+    case "draft": { const c = db.companies[id()];
+      const r = opt.gemini ? await draftWithGemini(c, { cfg: geminiConfig(), db, today: now.toISOString().slice(0, 10) }) : templateDraft(c);
+      if (!r.ok) { out("Sin borrador: " + r.reason); dirty = false; break; }
+      if (c.stage === "calificado" || c.stage === "nuevo") setStage(db, c.id, "borrador_listo", "borrador generado", now);
+      out(r.disclaimer); out(r.text); out(`(fuente: ${r.source}${r.fallbackReason ? "; " + r.fallbackReason : ""})`); break; }
+    case "stage": setStage(db, id(), pos[2], opt.note || "", now); out("Etapa actualizada."); break;
+    case "followup": addFollowup(db, id(), pos[2], opt.note || ""); out("Seguimiento agendado."); break;
+    case "done": completeFollowup(db, id(), pos[2]); out("Seguimiento completado."); break;
+    case "followups": { dirty = false; dueFollowups(db, opt.due || now.toISOString().slice(0, 10)).forEach(f => out(`${f.date}  ${f.id}  ${f.stage.padEnd(14)} ${f.name}  ${f.note}`)); break; }
+    case "report": { dirty = false; const all = Object.values(db.companies); out(`Empresas: ${all.length}`);
+      for (const s of STAGES) { const n = all.filter(c => c.stage === s).length; if (n) out(`  ${s.padEnd(15)} ${n}`); }
+      out(`Prioridad alta: ${all.filter(c => c.scoring.priority === "alta").length} | Gemini hoy: ${db.usage?.[now.toISOString().slice(0, 10)]?.gemini || 0}`); break; }
+    default: dirty = false; out(HELP);
+  }
+  if (dirty) saveDb(dbPath, db);
+}
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2)).catch(e => { console.error("Error: " + e.message); process.exit(1); });
