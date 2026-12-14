@@ -57,3 +57,15 @@ test("DENUE: filtros por estado, SCIAN, tamaño y web; no lee raz_social", () =>
   assert.ok(!JSON.stringify(denue(DENUE_41)).match(/JUAN|3300000000|a@demo/));
   assert.equal(denue("id,raz_social\n9,PERSONA DEMO").map(r => r.nombre)[0], "");
 });
+
+import { exportCsv, exportJson, toExportRows } from "../export.mjs";
+import { parseCsv } from "../csv.mjs";
+test("exportación: cada fila de origen INEGI lleva la atribución con fecha; sintéticas no", () => {
+  const db = realDb(); importRows(db, denue(DENUE_41), { now: new Date("2026-12-14T10:00:00Z") });
+  const list = Object.values(db.companies);
+  const rows = parseCsv(exportCsv(list)); assert.equal(rows.length, 3);
+  for (const r of rows) assert.match(r.atribucion, /^Fuente: INEGI, Directorio Estadístico Nacional de Unidades Económicas \(DENUE\), importado 2026-12-14$/);
+  assert.ok(JSON.parse(exportJson(list)).every(r => r.atribucion.includes("INEGI")));
+  const syn = emptyDb(); importRows(syn, [{ nombre: "Demo Sintetica", pais: "Chile", fuente: "sintetico" }]);
+  assert.equal(toExportRows(Object.values(syn.companies))[0].atribucion, "");
+});
