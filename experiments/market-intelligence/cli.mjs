@@ -26,6 +26,7 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
   export --out archivo.csv|.json [--ids a,b] [--min-score N] [--top N]
   draft <id> [--gemini]            Borrador para revisión humana (no se envía)
   stage <id> <etapa> [--note t]    Etapas: ${STAGES.join(", ")}
+  serve [--port 4310]              Interfaz local (solo 127.0.0.1)
   webaudit [<id>] [--limit N]      Análisis web no intrusivo (1 petición/sitio, respeta robots.txt); "?" = inferencia
   contacto <id> --base "licitud" --canal <canal> [--decisor referido|entrante|contacto_directo_autorizado|canal_generico_publico]
   oportunidad <id> --servicio T01 [--monto N --moneda CLP] [--decision AAAA-MM-DD] [--cobro AAAA-MM-DD] | cobros
@@ -61,6 +62,8 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
       if (!r.ok) { out("Sin borrador: " + r.reason); dirty = false; break; }
       if (c.stage === "calificado" || c.stage === "nuevo") setStage(db, c.id, "borrador_listo", "borrador generado", now);
       out(r.disclaimer); out(r.text); out(`(fuente: ${r.source}${r.fallbackReason ? "; " + r.fallbackReason : ""})`); break; }
+    case "serve": { dirty = false; const { createApp } = await import("./server.mjs"); const app = createApp({ store }); const port = await app.listen(Number(opt.port || 4310));
+      out(`Interfaz local en http://127.0.0.1:${port}/  (modo ${store.mode}; Ctrl+C para salir)`); await new Promise(() => {}); break; }
     case "webaudit": { // una petición por sitio, con pausa; solo empresas con dominio conocido
       const list = pos[1] ? [db.companies[id()]] : Object.values(db.companies).filter(x => x.domain && !x.doNotContact && !x.web).slice(0, Number(opt.limit || 10));
       for (const c of list) { if (!c.domain) { out(c.name + ": sin dominio"); continue; }

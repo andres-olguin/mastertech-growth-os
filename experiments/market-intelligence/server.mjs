@@ -1,0 +1,86 @@
+// Interfaz local: servidor HTTP solo en 127.0.0.1, sin dependencias. Protecciones: validación de Host (anti DNS-rebinding),
+// token por sesión en cabecera para toda escritura (anti CSRF), CSP estricta, sin CORS, el cliente usa textContent (sin XSS por datos importados).
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { dirname, join } from "node:path";
+import { parseCsv } from "./csv.mjs";
+import { importRows, resolveId, setStage, setContact, setOpportunity, addFollowup, completeFollowup, dueFollowups, payForecast, select, rescore, STAGES, CHANNELS } from "./store.mjs";
+import { ADAPTERS } from "./adapters.mjs";
+import { DECISOR } from "./scoring.mjs";
+import { CATALOG, isOffered } from "./catalog.mjs";
+import { exportCsv, exportJson } from "./export.mjs";
+import { templateDraft } from "./drafts.mjs";
+import { geminiConfig, draftWithGemini, spentThisMonth } from "./gemini.mjs";
+import { auditSite, applyAudit } from "./webaudit.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const MAX_BODY = 25 * 1024 * 1024;
+const FINAL = new Set(["ganado", "perdido", "no_contactar"]);
+const summary = c => ({ id: c.id, name: c.name, country: c.country, region: c.region, city: c.city, industry: c.industry, size: c.size, domain: c.domain, stage: c.stage,
+  score: c.scoring.score, priority: c.scoring.priority, confidence: c.scoring.confidence, services: c.scoring.services.map(s => s.service), doNotContact: c.doNotContact,
+  next: c.followups.filter(f => !f.done).map(f => f.date).sort()[0] || "", payDate: c.opp?.payDate || "", webAudited: !!c.web });
+
+export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false } = {}) {
+  const db = store.load(); const token = randomBytes(24).toString("hex"); let port = 0; let chain = Promise.resolve();
+  const html = readFileSync(join(here, "ui.html"), "utf8");
+  const persist = () => store.save(db);
+  const today = () => now().toISOString().slice(0, 10);
+  const filter = q => {
+    let l = Object.values(db.companies).filter(c => (!q.get("country") || c.country === q.get("country")) && (!q.get("region") || c.region === q.get("region")) && (!q.get("city") || c.city === q.get("city")) &&
+      (!q.get("industry") || c.industry === q.get("industry")) && (!q.get("size") || c.size === q.get("size")) && (!q.get("stage") || c.stage === q.get("stage")) &&
+      (!q.get("service") || c.scoring.services.some(s => s.service === q.get("service"))) && c.scoring.score >= Number(q.get("min") || 0));
+    const t = (q.get("q") || "").toLowerCase().trim(); if (t) l = l.filter(c => [c.name, c.domain, c.city, c.region].join(" ").toLowerCase().includes(t));
+    return l.sort((a, b) => b.scoring.score - a.scoring.score || a.name.localeCompare(b.name));
+  };
+  const facets = () => { const f = { country: {}, region: {}, city: {}, industry: {}, size: {}, stage: {}, service: {} };
+    for (const c of Object.values(db.companies)) { for (const k of ["country", "region", "city", "industry", "size", "stage"]) f[k][c[k]] = (f[k][c[k]] || 0) + 1; for (const s of c.scoring.services) f.service[s.service] = (f.service[s.service] || 0) + 1; } return f; };
+  const status = () => { const g = geminiConfig(env); return { mode: store.mode, companies: Object.keys(db.companies).length, gemini: { enabled: g.enabled, blockers: g.blockers, budgetUsd: g.budgetUsd, spentUsd: spentThisMonth(db, today()) },
+    stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
+  const priority = () => Object.values(db.companies).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => s.estado === "ofertable"))
+    .sort((a, b) => b.scoring.score - a.scoring.score).slice(0, 25).map(c => ({ ...summary(c), action: nextAction(c) }));
+  const nextAction = c => !c.web && c.domain ? "Analizar sitio web" : !c.contactBasis ? "Registrar base de licitud y canal" : c.decisorAccess === "sin_dato" ? "Identificar acceso al decisor" :
+    !c.opp?.service ? "Definir prestación a ofrecer" : c.stage === "calificado" || c.stage === "nuevo" ? "Generar y revisar borrador" : c.followups.some(f => !f.done) ? "Cumplir seguimiento" : "Agendar próximo seguimiento";
+
+  async function route(req, res, url) {
+    const q = url.searchParams; const p = url.pathname; const m = req.method;
+    const send = (code, obj, type = "application/json", extra = {}) => { res.writeHead(code, { "content-type": type + "; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra }); res.end(type === "application/json" ? JSON.stringify(obj) : obj); };
+    if (m === "GET" && p === "/") { const nonce = randomBytes(12).toString("base64"); return send(200, html.replaceAll("{{NONCE}}", nonce).replaceAll("{{TOKEN}}", token), "text/html",
+      { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` }); }
+    if (m === "GET" && p === "/api/status") return send(200, status());
+    if (m === "GET" && p === "/api/companies") return send(200, { items: filter(q).map(summary), facets: facets() });
+    if (m === "GET" && p === "/api/priority") return send(200, priority());
+    if (m === "GET" && p === "/api/followups") return send(200, dueFollowups(db, q.get("due") || "9999-12-31"));
+    if (m === "GET" && p === "/api/cobros") return send(200, payForecast(db));
+    let mm;
+    if (m === "GET" && (mm = p.match(/^\/api\/company\/([\w-]+)$/))) { const c = db.companies[resolveId(db, mm[1])]; return send(200, c); }
+    if (m === "GET" && p === "/api/export") { const ids = q.get("ids") ? q.get("ids").split(",").map(s => resolveId(db, s)) : undefined; const list = ids ? select(db, { ids }) : filter(q).filter(c => !c.doNotContact);
+      const json = q.get("format") === "json"; return send(200, json ? exportJson(list) : exportCsv(list), json ? "application/json" : "text/csv", { "content-disposition": `attachment; filename="oportunidades-${today()}.${json ? "json" : "csv"}"` }); }
+    if (m !== "POST") return send(404, { error: "no encontrado" });
+    let body = ""; for await (const ch of req) { body += ch; if (body.length > MAX_BODY) return send(413, { error: "cuerpo demasiado grande" }); }
+    const b = body ? JSON.parse(body) : {};
+    if (p === "/api/import") { const text = String(b.text || ""); const ad = b.adapter || "csv"; if (!(ad in ADAPTERS)) return send(400, { error: "adaptador desconocido" });
+      const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: b.pais || "", map: b.map, source: b.source }); const r = importRows(db, rows, { now: now(), limit: b.limit && Number(b.limit) }); persist(); return send(200, r); }
+    if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit)$/))) return send(404, { error: "no encontrado" });
+    const id = resolveId(db, mm[1]); const c = db.companies[id];
+    switch (mm[2]) {
+      case "stage": setStage(db, id, b.stage, b.note || "", now()); break;
+      case "contact": setContact(db, id, { basis: b.basis, channel: b.channel || undefined, decisorAccess: b.decisorAccess || undefined }); break;
+      case "opportunity": setOpportunity(db, id, { service: b.service, amount: b.amount, currency: b.currency, decisionDate: b.decisionDate, payDate: b.payDate }); break;
+      case "followup": addFollowup(db, id, b.date, b.note || ""); break;
+      case "followup-done": completeFollowup(db, id, b.date); break;
+      case "audit": { if (!c.domain) throw new Error("la empresa no tiene dominio"); const a = await auditSite(c.domain, { industry: c.industry, now: now(), fetchImpl, allowLocal: allowLocalAudit }); applyAudit(c, a); rescore(c, { targetCountries: ["CL", "MX"], extendedCountries: ["ES"], idealSizes: ["pequena", "mediana"], today: today() }); persist(); return send(200, { skipped: a.skipped || null, reachable: a.reachable ?? null, needs: a.needs }); }
+      case "draft": { const r = b.gemini ? await draftWithGemini(c, { cfg: geminiConfig(env), db, today: today(), fetchImpl }) : templateDraft(c); if (r.ok && ["nuevo", "calificado"].includes(c.stage)) setStage(db, id, "borrador_listo", "borrador generado", now()); persist(); return send(200, r); }
+    }
+    persist(); return send(200, { ok: true, company: summary(c) });
+  }
+  const server = createServer((req, res) => {
+    const host = (req.headers.host || ""); const okHost = [`127.0.0.1:${port}`, `localhost:${port}`].includes(host);
+    if (!okHost) { res.writeHead(403); return res.end("host no permitido"); }
+    const url = new URL(req.url, `http://${host}`);
+    if (req.method !== "GET" && req.headers["x-mi-token"] !== token) { res.writeHead(403, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "token inválido" })); }
+    chain = chain.then(() => route(req, res, url)).catch(e => { if (!res.headersSent) res.writeHead(e instanceof SyntaxError ? 400 : 422, { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); });
+  });
+  return { server, db, token, listen: (p = 0) => new Promise(r => server.listen(p, "127.0.0.1", () => { port = server.address().port; r(port); })), close: () => new Promise(r => server.close(r)) };
+}
