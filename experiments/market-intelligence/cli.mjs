@@ -2,7 +2,7 @@
 // Herramienta local de inteligencia comercial. Sin envíos, sin red salvo Gemini opcional y explícito (--gemini).
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { openStore } from "./storage.mjs";
+import { openStore, assertExportOutsideGit } from "./storage.mjs";
 import { parseCsv } from "./csv.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
 import { importRows, rescore, setContact, setOpportunity, payForecast, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES } from "./store.mjs";
@@ -20,6 +20,7 @@ function parseArgs(argv) {
 const line = c => `${c.id}  ${String(c.scoring.score).padStart(3)}  ${c.scoring.priority.padEnd(5)} ${c.country}  ${c.stage.padEnd(14)} ${c.name}`;
 const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = modo datos reales cifrado, requiere MI_PASSPHRASE)
   import <archivo> [--adapter csv|generic|denue|ocds|osm] [--pais CL] [--map mapa.json] [--limit N]
+         (denue: --estado "Jalisco,Nuevo León" --municipio X --scian 54,72 --min-emp 6 --solo-web; filtra ANTES del --limit)
                                    Importa, normaliza, deduplica y puntúa (solo fuentes autorizadas)
   list [--country CL] [--min-score N] [--stage X] [--top N]
   show <id>                        Ficha y explicación del score
@@ -43,7 +44,8 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
       const text = readFileSync(pos[1], "utf8"); const ad = opt.adapter || "csv";
       if (!(ad in ADAPTERS)) throw new Error("adaptador desconocido: " + ad + " (csv, generic, denue, ocds, osm)");
       const map = opt.map ? JSON.parse(readFileSync(opt.map, "utf8")) : undefined;
-      const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: opt.pais || "", map, source: opt.source });
+      const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: opt.pais || "", map, source: opt.source,
+        filter: ad === "denue" ? { estado: opt.estado, municipio: opt.municipio, scian: opt.scian, minEmpleados: opt["min-emp"], soloConWeb: !!opt["solo-web"] } : undefined });
       const sid = rows[0]?.fuente; if (sid && SOURCES[sid]?.verificacion?.startsWith("pendiente")) out("  AVISO fuente '" + sid + "': " + SOURCES[sid].verificacion);
       const r = importRows(db, rows, { now, limit: opt.limit && Number(opt.limit) });
       out(`Filas: ${r.rows} | nuevas: ${r.added} | fusionadas con existentes: ${r.merged} | duplicadas en archivo: ${r.duplicatesInFile} | rechazadas: ${r.rejected.length}`);
@@ -56,6 +58,7 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
       c.scoring.factors.forEach(f => out(`  ${f.factor.padEnd(15)} ${String(f.points).padStart(2)}/${f.max}  ${f.reason}`)); break; }
     case "export": { dirty = false; if (!opt.out) throw new Error("falta --out");
       const list = select(db, { minScore: Number(opt["min-score"] || 0), top: opt.top && Number(opt.top), ids: opt.ids && String(opt.ids).split(",").map(s => resolveId(db, s)) });
+      if (db.mode === "real") assertExportOutsideGit(opt.out);
       writeFileSync(opt.out, opt.out.endsWith(".json") ? exportJson(list) : exportCsv(list)); out(`Exportadas ${list.length} oportunidades a ${opt.out}`); break; }
     case "draft": { const c = db.companies[id()];
       const r = opt.gemini ? await draftWithGemini(c, { cfg: geminiConfig(), db, today: now.toISOString().slice(0, 10) }) : templateDraft(c);

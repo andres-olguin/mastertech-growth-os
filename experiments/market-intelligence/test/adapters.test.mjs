@@ -43,3 +43,17 @@ test("no se mezclan datos reales y sintéticos", () => {
   const r1 = importRows(synth, denue(DENUE_CSV)); assert.equal(r1.rejected.length, 2); assert.match(r1.rejected[0].reason, /no autorizada/);
   const r2 = importRows(realDb(), [{ nombre: "X Demo", fuente: "sintetico" }]); assert.equal(r2.rejected.length, 1);
 });
+
+// --- Etapa 3: selección DENUE, minimización y exportación real ---
+const DENUE_41 = `id,nom_estab,raz_social,codigo_act,nombre_act,per_ocu,entidad,municipio,localidad,telefono,correoelec,www
+1,Clinica Demo,JUAN PEREZ DEMO,621111,Servicios médicos,11 a 30 personas,Jalisco,Zapopan,Zapopan,3300000000,a@demo.example,www.clinicademo.example
+2,Despacho Demo,,541110,Servicios jurídicos,0 a 5 personas,Nuevo León,Monterrey,Monterrey,,,
+3,Fonda Demo,,722511,Restaurantes,6 a 10 personas,Jalisco,Guadalajara,Guadalajara,,,`;
+test("DENUE: filtros por estado, SCIAN, tamaño y web; no lee raz_social", () => {
+  assert.equal(denue(DENUE_41).length, 3);
+  assert.deepEqual(denue(DENUE_41, { filter: { estado: "jalisco" } }).map(r => r.nombre), ["Clinica Demo", "Fonda Demo"]);
+  assert.deepEqual(denue(DENUE_41, { filter: { scian: "54,72" } }).map(r => r.nombre), ["Despacho Demo", "Fonda Demo"]);
+  assert.deepEqual(denue(DENUE_41, { filter: { minEmpleados: 6, soloConWeb: true } }).map(r => r.nombre), ["Clinica Demo"]);
+  assert.ok(!JSON.stringify(denue(DENUE_41)).match(/JUAN|3300000000|a@demo/));
+  assert.equal(denue("id,raz_social\n9,PERSONA DEMO").map(r => r.nombre)[0], "");
+});

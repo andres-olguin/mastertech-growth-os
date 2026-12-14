@@ -17,6 +17,12 @@ export function insideGitWorkTree(p) {
   let d = resolve(dirname(resolve(p)));
   for (;;) { if (existsSync(join(d, ".git"))) return true; const up = dirname(d); if (up === d || d === parse(d).root) return false; d = up; }
 }
+// Las exportaciones con datos reales NUNCA se escriben dentro de un árbol Git ni de este repositorio.
+export function assertExportOutsideGit(out) {
+  const abs = resolve(out);
+  if (insideGitWorkTree(abs) || abs.startsWith(resolve(here, "..", "..") + sep))
+    throw new Error("exportación con datos reales dentro de un repositorio Git: bloqueada. Use una carpeta externa, p. ej. " + join(dirname(defaultRealPath()), "exports", "oportunidades.csv"));
+}
 export function defaultRealPath(env = process.env) {
   const base = env.MI_DATA_DIR || (process.platform === "win32" && env.LOCALAPPDATA ? join(env.LOCALAPPDATA, "MasterTechGrowthOS") : join(homedir(), ".mastertech-growth-os"));
   return join(base, "real-market-intel.enc");

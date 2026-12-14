@@ -37,3 +37,11 @@ test("una base real no se abre como sintética ni al revés", () => {
   const real = emptyDb(); real.mode = "real"; writeFileSync(plain, JSON.stringify(real));
   assert.throws(() => openStore({ path: plain }).load(), /datos reales/);
 });
+
+import { assertExportOutsideGit } from "../storage.mjs";
+import { fileURLToPath } from "node:url";
+test("exportación real dentro del repositorio queda bloqueada; fuera se permite", () => {
+  assert.throws(() => assertExportOutsideGit(fileURLToPath(new URL("../salida.csv", import.meta.url))), /bloqueada/);
+  assert.throws(() => assertExportOutsideGit(fileURLToPath(new URL("../../../x.csv", import.meta.url))), /bloqueada/);
+  assert.doesNotThrow(() => assertExportOutsideGit(join(tmpdir(), "mi-export-demo", "x.csv")));
+});

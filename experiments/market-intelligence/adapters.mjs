@@ -14,16 +14,29 @@ export function genericCsv(text, { map = {}, source = "csv_manual", country = ""
       empleados: g("empleados"), fuente: source, fuente_url: g("fuente_url"), necesidades: g("necesidades"), redes: g("redes"), nota: "" };
   });
 }
-// DENUE (INEGI): descarga CSV o respuesta JSON de la API. Alias de columnas tolerantes: NO verificado contra una descarga real.
+// DENUE (INEGI): descarga CSV o respuesta JSON de la API. Columnas según el diccionario oficial (catálogo INEGI 335, 41 variables:
+// id, nom_estab, raz_social, codigo_act, nombre_act, per_ocu, entidad, municipio, localidad, telefono, correoelec, www, ...). Con alias tolerantes.
+// NO verificado aún contra una descarga real del archivo vigente. Minimización: NO se lee raz_social (puede ser el nombre de una persona física),
+// ni telefono, correoelec, domicilio ni coordenadas.
 export function stratumToEmployees(s) {
   const n = String(s ?? "").match(/\d+/); if (!n) return "";
   return String(Math.max(1, Number(n[0]))); // límite inferior del estrato ("0 a 5" -> 1, "251 y más" -> 251)
 }
-export function denue(text, { source = "denue_inegi" } = {}) {
+// Filtros de selección (opcionales; sin acentos/mayúsculas): estado, municipio (listas separadas por coma), scian (prefijos), minEmpleados, soloConWeb.
+export function denueMatches(r, f = {}) {
+  const has = (v, list) => !list || String(list).split(",").map(x => fold(x.trim())).filter(Boolean).some(x => fold(v).includes(x));
+  if (!has(pick(r, "entidad", "ent", "entidad_federativa"), f.estado)) return false;
+  if (!has(pick(r, "municipio", "mun"), f.municipio)) return false;
+  if (f.scian && !String(f.scian).split(",").map(x => x.trim()).filter(Boolean).some(x => pick(r, "codigo_act", "scian").startsWith(x))) return false;
+  if (f.minEmpleados && Number(stratumToEmployees(pick(r, "per_ocu", "estrato")) || 0) < Number(f.minEmpleados)) return false;
+  if (f.soloConWeb && !pick(r, "www", "sitio_internet", "sitio_web")) return false;
+  return true;
+}
+export function denue(text, { source = "denue_inegi", filter } = {}) {
   const t = text.trim();
-  const recs = t.startsWith("[") ? JSON.parse(t).map(lower) : parseCsv(t).map(lower);
+  const recs = (t.startsWith("[") ? JSON.parse(t).map(lower) : parseCsv(t).map(lower)).filter(r => !filter || denueMatches(r, filter));
   return recs.map(r => ({
-    nombre: pick(r, "nom_estab", "nombre", "raz_social", "razon_social"), sitio_web: pick(r, "sitio_internet", "www", "sitio_web"),
+    nombre: pick(r, "nom_estab", "nombre"), sitio_web: pick(r, "sitio_internet", "www", "sitio_web"),
     pais: "México", region: pick(r, "entidad", "ent", "entidad_federativa"), ciudad: pick(r, "municipio", "mun", "localidad"),
     industria: pick(r, "nombre_act", "clase_actividad", "clase_actividad"), empleados: stratumToEmployees(pick(r, "per_ocu", "estrato")),
     fuente: source, fuente_url: pick(r, "id", "clee") ? `denue://${pick(r, "id", "clee")}` : "", necesidades: pick(r, "sitio_internet", "www", "sitio_web") ? "" : "sin_sitio_web:inferencia", redes: "", nota: "",
