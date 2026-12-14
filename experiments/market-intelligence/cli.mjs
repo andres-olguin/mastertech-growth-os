@@ -4,7 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { openStore } from "./storage.mjs";
 import { parseCsv } from "./csv.mjs";
-import { importRows, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES } from "./store.mjs";
+import { auditSite, applyAudit } from "./webaudit.mjs";
+import { importRows, rescore, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES } from "./store.mjs";
 import { ADAPTERS } from "./adapters.mjs";
 import { SOURCES } from "./sources.mjs";
 import { exportCsv, exportJson } from "./export.mjs";
@@ -25,6 +26,7 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
   export --out archivo.csv|.json [--ids a,b] [--min-score N] [--top N]
   draft <id> [--gemini]            Borrador para revisión humana (no se envía)
   stage <id> <etapa> [--note t]    Etapas: ${STAGES.join(", ")}
+  webaudit [<id>] [--limit N]      Análisis web no intrusivo (1 petición/sitio, respeta robots.txt); "?" = inferencia
   followup <id> <AAAA-MM-DD> [--note t] | followups [--due AAAA-MM-DD] | done <id> <fecha>
   report                           Resumen del pipeline`;
 
@@ -57,6 +59,12 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
       if (!r.ok) { out("Sin borrador: " + r.reason); dirty = false; break; }
       if (c.stage === "calificado" || c.stage === "nuevo") setStage(db, c.id, "borrador_listo", "borrador generado", now);
       out(r.disclaimer); out(r.text); out(`(fuente: ${r.source}${r.fallbackReason ? "; " + r.fallbackReason : ""})`); break; }
+    case "webaudit": { // una petición por sitio, con pausa; solo empresas con dominio conocido
+      const list = pos[1] ? [db.companies[id()]] : Object.values(db.companies).filter(x => x.domain && !x.doNotContact && !x.web).slice(0, Number(opt.limit || 10));
+      for (const c of list) { if (!c.domain) { out(c.name + ": sin dominio"); continue; }
+        const a = await auditSite(c.domain, { industry: c.industry, now, fetchImpl: opt.fetchImpl }); applyAudit(c, a); rescore(c);
+        out(`${c.name}: ${a.skipped ? "omitido (" + a.skipped + ")" : a.reachable ? "ok" : "sin respuesta"} | necesidades: ${a.needs.map(n => n.need + (n.kind === "inferencia" ? "?" : "")).join(", ") || "-"}`);
+        if (list.length > 1) await new Promise(r => setTimeout(r, 1500)); } break; }
     case "stage": setStage(db, id(), pos[2], opt.note || "", now); out("Etapa actualizada."); break;
     case "followup": addFollowup(db, id(), pos[2], opt.note || ""); out("Seguimiento agendado."); break;
     case "done": completeFollowup(db, id(), pos[2]); out("Seguimiento completado."); break;
