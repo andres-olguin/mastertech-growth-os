@@ -2,13 +2,14 @@
 import { readFileSync, writeFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseCsv } from "./csv.mjs";
+import { SOURCES, allowedFor } from "./sources.mjs";
 import { NA, normCountry, normIndustry, normSize, normDomain, normName, titleCase, companyId, fold } from "./normalize.mjs";
 import { scoreCompany, DEFAULT_CONFIG } from "./scoring.mjs";
 
 export const STAGES = ["nuevo", "calificado", "borrador_listo", "contactado", "respondio", "diagnostico", "propuesta", "ganado", "perdido", "no_contactar"];
 const FORWARD_BLOCKED = new Set(["ganado", "perdido", "no_contactar"]); // etapas finales
 // Fuentes autorizadas por defecto: solo datos sintéticos o cargados manualmente por MasterTech.
-export const DEFAULT_SOURCES = ["sintetico", "csv_manual", "directorio_publico_autorizado"];
+export const DEFAULT_SOURCES = allowedFor(false);
 const EMAIL = /[^\s@,;]+@[^\s@,;]+\.[a-z]{2,}/i;
 const PHONE = /(?:\+?\d[\s().-]?){8,}/;
 
@@ -24,22 +25,24 @@ function sanitize(v, warnings, field) {
   if (EMAIL.test(v) || PHONE.test(v)) { warnings.push(`dato de contacto personal descartado en "${field}"`); return ""; }
   return v;
 }
-function fromRow(r, allowed) {
+function fromRow(r, allowed, nowIso) {
   const warnings = [];
   const name = titleCase(sanitize(r.nombre || r.name || "", warnings, "nombre"));
   if (!name) return { error: "sin nombre" };
   const source = fold(r.fuente || r.source);
   if (!source || !allowed.includes(source)) return { error: `fuente no autorizada o ausente (${source || "vacía"})`, name };
   if (fold(r.fuente_autorizada || "si") === "no") return { error: "fuente marcada como no autorizada", name };
-  const needs = (r.necesidades || "").split(/[|;]/).map(s => fold(s).replace(/\s+/g, "_")).filter(Boolean);
+  const needMeta = {}; const needs = [];
+  for (const tok of (r.necesidades || "").split(/[|;]/)) { const [n, k] = fold(tok).split(":"); const id = (n || "").trim().replace(/\s+/g, "_"); if (!id) continue;
+    needs.push(id); needMeta[id] = { kind: k === "inferencia" ? "inferencia" : "declarado", evidence: k === "inferencia" ? "inferido a partir de la fuente (campo vacío)" : "declarado por la fuente", source }; }
   const social = {};
   for (const p of (r.redes || "").split("|")) { const [k, ...v] = p.split("="); const val = v.join("=").trim(); if (k && val) social[fold(k)] = sanitize(val, warnings, "redes"); }
   const c = {
     name, nameKey: normName(name), domain: normDomain(r.sitio_web || r.web),
     country: normCountry(r.pais), region: titleCase(r.region) || NA, city: titleCase(r.ciudad) || NA,
     industry: normIndustry(r.industria), size: normSize(r.empleados),
-    needs: [...new Set(needs)], social,
-    sources: [{ name: source, url: r.fuente_url || "", note: sanitize(r.nota || "", warnings, "nota") }],
+    needs: [...new Set(needs)], needMeta, social,
+    sources: [{ name: source, url: r.fuente_url || "", note: sanitize(r.nota || "", warnings, "nota"), license: SOURCES[source]?.licencia || "", retrievedAt: nowIso }],
     stage: "nuevo", followups: [], doNotContact: false,
   };
   return { company: c, warnings };
@@ -47,20 +50,22 @@ function fromRow(r, allowed) {
 function merge(base, inc) {
   for (const k of ["domain", "region", "city"]) if (!base[k] || base[k] === NA) base[k] = inc[k];
   for (const k of ["country", "industry", "size"]) if (base[k] === NA) base[k] = inc[k];
-  base.needs = [...new Set([...base.needs, ...inc.needs])];
+  base.needs = [...new Set([...base.needs, ...inc.needs])]; base.needMeta = { ...inc.needMeta, ...(base.needMeta || {}) };
   base.social = { ...inc.social, ...base.social };
   for (const s of inc.sources) if (!base.sources.some(x => x.name === s.name && x.url === s.url)) base.sources.push(s);
 }
 export function rescore(c, cfg = DEFAULT_CONFIG) { c.scoring = scoreCompany(c, cfg); return c; }
 
-export function importCsv(db, csvText, { allowedSources = DEFAULT_SOURCES, config = DEFAULT_CONFIG, now = new Date() } = {}) {
-  const rows = parseCsv(csvText);
+export const importCsv = (db, csvText, opts = {}) => importRows(db, parseCsv(csvText), opts);
+export function importRows(db, rows, { allowedSources, config = DEFAULT_CONFIG, now = new Date(), limit } = {}) {
+  allowedSources ||= allowedFor(db.mode === "real");
+  if (limit) rows = rows.slice(0, limit);
   const rep = { rows: rows.length, added: 0, merged: 0, duplicatesInFile: 0, rejected: [], warnings: [] };
   const index = new Map();
   for (const c of Object.values(db.companies)) for (const k of keysOf(c)) index.set(k, c.id);
   const touched = new Set(); const seenInFile = new Set();
   rows.forEach((r, i) => {
-    const res = fromRow(r, allowedSources);
+    const res = fromRow(r, allowedSources, now.toISOString());
     if (res.error) { rep.rejected.push({ line: i + 2, name: res.name || "", reason: res.error }); return; }
     res.warnings.forEach(w => rep.warnings.push(`línea ${i + 2}: ${w}`));
     const c = res.company; const hit = keysOf(c).map(k => index.get(k)).find(Boolean);

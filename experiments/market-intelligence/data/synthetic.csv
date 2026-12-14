@@ -1,6 +1,6 @@
 nombre,sitio_web,pais,region,ciudad,industria,empleados,fuente,fuente_url,necesidades,redes,nota
 Ferretería Demo Uno SpA,https://www.ferreteriademo1.example,Chile,Valparaíso,Viña del Mar,Ferretería y comercio,8,sintetico,synthetic://lote-1,sin_tienda_online;cotizacion_manual,instagram=@ferreteriademo1,Datos sintéticos
-Ferreteria Demo Uno,ferreteriademo1.example/contacto,CL,Valparaiso,Viña del Mar,retail,,csv_manual,synthetic://lote-1b,catalogo_solo_en_redes,facebook=ferreteriademo1,Duplicado a propósito
+Ferreteria Demo Uno,ferreteriademo1.example/contacto,CL,Valparaiso,Viña del Mar,retail,,sintetico,synthetic://lote-1b,catalogo_solo_en_redes,facebook=ferreteriademo1,Duplicado a propósito
 Clínica Dental Demo Dos Ltda,,Chile,Metropolitana,Santiago,Salud / dental,25,sintetico,synthetic://lote-1,sin_sitio_web;seguimiento_manual,instagram=@dentaldemo2,
 Café Sol Demo Tres,cafesoldemo3.example,México,Jalisco,Guadalajara,Cafetería,12,sintetico,synthetic://lote-1,sitio_desactualizado;sitio_sin_adaptacion_movil,,
 Transportes Demo Cuatro S.A.,transportesdemo4.example,Chile,Biobío,Concepción,Logística y transporte,120,sintetico,synthetic://lote-1,planillas_dispersas;sin_sistema_de_gestion;cotizacion_manual,linkedin=transportesdemo4,

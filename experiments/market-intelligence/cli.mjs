@@ -3,7 +3,10 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { openStore } from "./storage.mjs";
-import { importCsv, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES, DEFAULT_SOURCES } from "./store.mjs";
+import { parseCsv } from "./csv.mjs";
+import { importRows, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES } from "./store.mjs";
+import { ADAPTERS } from "./adapters.mjs";
+import { SOURCES } from "./sources.mjs";
 import { exportCsv, exportJson } from "./export.mjs";
 import { templateDraft } from "./drafts.mjs";
 import { geminiConfig, draftWithGemini } from "./gemini.mjs";
@@ -15,7 +18,8 @@ function parseArgs(argv) {
 }
 const line = c => `${c.id}  ${String(c.scoring.score).padStart(3)}  ${c.scoring.priority.padEnd(5)} ${c.country}  ${c.stage.padEnd(14)} ${c.name}`;
 const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = modo datos reales cifrado, requiere MI_PASSPHRASE)
-  import <csv>                     Importa, normaliza, deduplica y puntúa (solo fuentes autorizadas)
+  import <archivo> [--adapter csv|generic|denue|ocds|osm] [--pais CL] [--map mapa.json] [--limit N]
+                                   Importa, normaliza, deduplica y puntúa (solo fuentes autorizadas)
   list [--country CL] [--min-score N] [--stage X] [--top N]
   show <id>                        Ficha y explicación del score
   export --out archivo.csv|.json [--ids a,b] [--min-score N] [--top N]
@@ -31,7 +35,12 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
   const id = () => resolveId(db, pos[1]);
   switch (cmd) {
     case "import": {
-      const r = importCsv(db, readFileSync(pos[1], "utf8"), { allowedSources: DEFAULT_SOURCES, now });
+      const text = readFileSync(pos[1], "utf8"); const ad = opt.adapter || "csv";
+      if (!(ad in ADAPTERS)) throw new Error("adaptador desconocido: " + ad + " (csv, generic, denue, ocds, osm)");
+      const map = opt.map ? JSON.parse(readFileSync(opt.map, "utf8")) : undefined;
+      const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: opt.pais || "", map, source: opt.source });
+      const sid = rows[0]?.fuente; if (sid && SOURCES[sid]?.verificacion?.startsWith("pendiente")) out("  AVISO fuente '" + sid + "': " + SOURCES[sid].verificacion);
+      const r = importRows(db, rows, { now, limit: opt.limit && Number(opt.limit) });
       out(`Filas: ${r.rows} | nuevas: ${r.added} | fusionadas con existentes: ${r.merged} | duplicadas en archivo: ${r.duplicatesInFile} | rechazadas: ${r.rejected.length}`);
       r.rejected.forEach(x => out(`  rechazada línea ${x.line} (${x.name}): ${x.reason}`)); r.warnings.forEach(w => out("  aviso: " + w)); break; }
     case "list": { dirty = false;
