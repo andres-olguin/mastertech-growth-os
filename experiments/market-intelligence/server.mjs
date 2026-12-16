@@ -16,6 +16,16 @@ import { geminiConfig, draftWithGemini, geminiUsage } from "./gemini.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
+// Only allow these public, static brand assets, never arbitrary file paths.
+const BRAND = new Map([
+  ["mastertech-lockup-dark-v1-480.png", "image/png"],
+  ["mastertech-m-v1-32.png", "image/png"],
+  ["mastertech-m-v1-192.png", "image/png"],
+  ["mastertech-m-v1-512.png", "image/png"],
+  ["montserrat-latin-var.woff2", "font/woff2"],
+]);
+const MANIFEST = { name: "MasterTech Growth OS", short_name: "Growth OS", lang: "es", start_url: "/", scope: "/", display: "standalone", background_color: "#071229", theme_color: "#071229",
+  icons: [192, 512].map(n => ({ src: "/brand/mastertech-m-v1-"+n+".png", sizes: n+"x"+n, type: "image/png", purpose: "any" })) };
 const MAX_BODY = 25 * 1024 * 1024;
 const FINAL = new Set(["ganado", "perdido", "no_contactar"]);
 const summary = c => ({ id: c.id, name: c.name, country: c.country, region: c.region, city: c.city, industry: c.industry, size: c.size, domain: c.domain, stage: c.stage,
@@ -47,7 +57,15 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     const q = url.searchParams; const p = url.pathname; const m = req.method;
     const send = (code, obj, type = "application/json", extra = {}) => { res.writeHead(code, { "content-type": type + "; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra }); res.end(type === "application/json" ? JSON.stringify(obj) : obj); };
     if (m === "GET" && p === "/") { const nonce = randomBytes(12).toString("base64"); return send(200, html.replaceAll("{{NONCE}}", nonce).replaceAll("{{TOKEN}}", token), "text/html",
-      { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` }); }
+      { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` }); }
+    if (m === "GET" && p === "/manifest.webmanifest") return send(200, JSON.stringify(MANIFEST), "application/manifest+json");
+    if (m === "GET" && (p === "/favicon.ico" || p.startsWith("/brand/"))) {
+      const name = p === "/favicon.ico" ? "mastertech-m-v1-32.png" : p.slice("/brand/".length);
+      if (!BRAND.has(name)) return send(404, { error: "recurso no encontrado" });
+      const asset = readFileSync(join(here, "assets", name));
+      res.writeHead(200, {"content-type": BRAND.get(name), "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff"});
+      return res.end(asset);
+    }
     if (m === "GET" && p === "/api/status") return send(200, status());
     if (m === "GET" && p === "/api/companies") return send(200, { items: filter(q).map(summary), facets: facets() });
     if (m === "GET" && p === "/api/priority") return send(200, priority());
@@ -84,3 +102,4 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
   });
   return { server, db, token, listen: (p = 0) => new Promise(r => server.listen(p, "127.0.0.1", () => { port = server.address().port; r(port); })), close: () => new Promise(r => server.close(r)) };
 }
+

@@ -68,3 +68,14 @@ test("importación por API respeta separación sintético/real y adaptadores", a
   const ok = await (await post("/api/import", { adapter: "csv", text: "nombre,pais,fuente\nNueva Demo,Chile,sintetico" })).json(); assert.equal(ok.added, 1);
   assert.equal((await post("/api/import", { adapter: "nada", text: "" })).status, 400);
 });
+
+
+test("recursos oficiales locales: favicon, logo, tipografía y manifest sin ampliar acceso a archivos", async () => {
+  const r = await get("/"); const html = await r.text();
+  assert.match(html, /rel="icon"/); assert.match(html, /rel="manifest"/); assert.match(r.headers.get("content-security-policy"), /font-src 'self'; manifest-src 'self'/);
+  for (const [path,type] of [["/favicon.ico","image/png"],["/brand/mastertech-lockup-dark-v1-480.png","image/png"],["/brand/montserrat-latin-var.woff2","font/woff2"],["/brand/mastertech-m-v1-192.png","image/png"],["/brand/mastertech-m-v1-512.png","image/png"]]) {
+    const asset = await get(path); assert.equal(asset.status,200); assert.equal(asset.headers.get("content-type"),type); assert.ok((await asset.arrayBuffer()).byteLength>100);
+  }
+  const man = await (await get("/manifest.webmanifest")).json(); assert.equal(man.display,"standalone"); assert.equal(man.icons.length,2);
+  assert.equal((await get("/brand/../server.mjs")).status,404); assert.equal((await get("/brand/no-existe")).status,404);
+});

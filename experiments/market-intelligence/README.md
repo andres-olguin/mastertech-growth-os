@@ -4,10 +4,13 @@ Herramienta local (Node ≥ 20, **sin dependencias**) para identificar empresas 
 
 > **Prototipo.** En GitHub solo hay datos **sintéticos**. Los datos reales viven en un archivo **cifrado fuera del repositorio**. **No envía mensajes ni automatiza contacto**: los borradores son texto para revisión humana. El score es una heurística, no una probabilidad de compra.
 
+## Portal Growth OS
+La primera interfaz de portal conserva el servidor local, con resumen, marca oficial, favicon, disposición responsive y manifest standalone. Ver [hoja de ruta y handoff](docs/PORTAL.md). No es todavía una app móvil distribuida ni un portal multiusuario remoto. Se corrigió la ficha vacía causada por la discrepancia `blockers` / `bloqueos`; la regresión se prueba ejecutando el script de la UI con DOM mínimo y API HTTP real, Gemini simulado.
+
 ## Inicio rápido
 ```bash
 cd experiments/market-intelligence
-npm test                                   # 64 pruebas
+npm test                                   # 80 pruebas
 node cli.mjs import data/synthetic.csv     # demo sintética
 node cli.mjs serve                         # interfaz en http://127.0.0.1:4310/
 ```
@@ -74,3 +77,4 @@ Desactivado por defecto; todo el flujo funciona sin él. `GEMINI_TIER` elige el 
 6. Catálogo N04 está **EN_REVISION**: los estados reflejan la decisión operativa de Fénix (2026-12-14), **no** una ratificación general de N04; sin precios (los precios los fija Dirección).
 7. Sin multiusuario, autenticación de usuarios ni integración con `apps/api`/Prisma; sin envíos (deliberado).
 8. Windows: permisos del `.enc` vía `icacls` en mejor esfuerzo; sin respaldo automático fuera de `.bak`.
+
