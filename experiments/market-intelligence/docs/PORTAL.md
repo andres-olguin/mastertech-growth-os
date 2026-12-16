@@ -49,6 +49,16 @@ La API controla estos permisos en cada solicitud y scope por propietario, no sol
 - `team-demo.json` y `team-accounts.json` se separan de las otras bases y viven fuera de Git en el directorio privado configurado para el modo real. Se restringe la escritura a instancias concurrentes con `team-demo.lock`. No introducir información empresarial real, ni reenviar códigos a usuarios remotos. Son archivos locales de demostración, no una base cifrada de producción. No se abre LAN ni Internet.
 - La vista usa navegación lateral, saludo y tareas del día, resumen basado en datos, tabla con etiquetas legibles y score/confianza separados, barra de selección, ficha lateral, búsqueda Ctrl+K, tablero por etapas (sin drag-and-drop), menú móvil y configuración técnica exclusiva para CEO en modo equipo; los botones de próxima acción llevan al formulario correspondiente, no ejecutan comunicaciones. No hay variaciones históricas/minigráficos ficticios.
 
+### P0.2 — orden visual y correcciones (16-12-2026)
+- Corregido: el aviso de error (p. ej. contraseña corta) quedaba fijo en el panel después de crear la cuenta. Ahora los avisos son flotantes, se cierran con ×, desaparecen solos y se limpian al iniciar sesión o cambiar de sección.
+- Encabezado de 60 px en una sola fila: buscador con ícono y Enter (sin botón «Ir»), estado de la IA y avatar con iniciales que abre un menú con nombre, rol y «Cerrar sesión».
+- Menú lateral fijo y agrupado (Comercial, Datos, Administración) con «Registrar prospecto» como botón principal.
+- «Mi día» ya no repite la tabla: muestra hasta 5 tareas (seguimientos que vencen primero) con su próximo paso.
+- Tabla: etapa sin cortes, ubicación y dominio en una línea, puntaje con color por prioridad, acciones en lenguaje simple («Definir cómo contactar» en vez de «Registrar base de licitud y canal»), país con nombre, tildes.
+- Ficha: nombres legibles de factores y necesidades, etapa y puntaje visibles arriba, explicación del puntaje en lenguaje simple.
+- QA visual real: capturas con Chrome (Playwright) a 1366×768 y 390×844 para CEO, COO y vendedor; sin errores de consola más allá del 422 esperado de la contraseña corta de prueba. 84/84 pruebas Node v22.
+- Nuevo `docs/QUE-HACE.md`: qué hace la herramienta de principio a fin, qué no hace y cómo probarla con 20 empresas reales.
+
 ### Validación y siguientes pasos
 - 84/84 pruebas Node v24.24.0; test de integración HTTP del ciclo de cuentas, roles, ámbito del comercial, campos financieros, revocación/sesión, rechazo de modo real y colisión de puerto; ejecución del script UI contra API real usando DOM mínimo. No se ejecutó PowerShell, navegador real/móvil ni Gemini real en esta entrega.
 - Antes de acceso remoto: elegir identidad gestionada con invitaciones por email, MFA y recuperación; migrar a PostgreSQL con aislamiento de organizaciones y filas, auditoría durable, HTTPS/cookies Secure, backups/restauración, límites por usuario, pruebas multi-tenant y revisión de seguridad; entorno staging separado y aprobación CEO. MasterTech, Gran Royal y Resonance tendrán organizaciones independientes. No desplegar el laboratorio.

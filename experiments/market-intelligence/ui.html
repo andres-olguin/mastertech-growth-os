@@ -77,8 +77,75 @@ main{width:100%;max-width:1600px;padding:24px 24px 36px;gap:18px;align-content:s
 .board-card p{font-size:12px;margin:4px 0;color:var(--mut)}.board-card b{display:block;font-size:13px;overflow-wrap:anywhere}
 #searchbox{display:flex;align-items:center;gap:5px;flex:1;max-width:450px;min-width:120px}.global-search{width:100%;min-width:0;font-size:13px}
 @media(max-width:850px){#searchbox{order:3;flex-basis:100%;max-width:none}.board{grid-auto-columns:minmax(170px,64%)}}
+
+/* Portal v3: encabezado compacto, menú fijo y agrupado, avisos flotantes, tabla sin cortes. */
+:root{--head:60px;--amber:#ffcf6e;--green:#7ef0bd}
+header{flex-wrap:nowrap;gap:18px;padding:0 20px;height:var(--head);min-height:var(--head)}
+.brand{gap:12px;flex:none}.brand img{width:128px}.brand-title{padding-left:12px}.brand-title h1{font-size:15px}.brand-title .small{font-size:11px;line-height:1.2}
+#searchbox{flex:1;max-width:520px;margin-left:12px}#searchbox form{display:block;margin:0;width:100%}
+.global-search{min-height:38px;padding:7px 12px 7px 36px;border-radius:10px;background:#071229 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238ea3c4' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='7' cy='7' r='5'/%3E%3Cpath d='m11 11 3.5 3.5'/%3E%3C/svg%3E") no-repeat 12px 50%}
+#identity{flex-wrap:nowrap;gap:10px;align-items:center}
+#gem{font-size:12px;white-space:nowrap}#gem.off{color:var(--mut)}#gem.on{color:var(--green);border-color:#2d6b57}#gem.warn{color:var(--amber);border-color:#7a6230}
+#account{padding:0;border:0}#account[hidden]{display:none}
+.acct{position:relative}.acct summary{list-style:none;cursor:pointer;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:#16406e;color:#e6f3ff;font:700 13px/1 var(--display);border:1px solid #2d5f93}
+.acct summary::-webkit-details-marker{display:none}.acct[open] summary{outline:2px solid var(--ac);outline-offset:2px}
+.acct-menu{position:absolute;right:0;top:46px;min-width:250px;background:#0d1d3f;border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:0 18px 50px #0008;z-index:40}
+.acct-menu b{display:block;font-size:14px}.acct-menu span{display:block;color:var(--mut);font-size:12px;margin:2px 0 12px}.acct-menu button{width:100%;min-height:36px}
+#mode{padding:4px 16px;font-size:12px;font-weight:600;letter-spacing:.2px;background:#1d2a1f;color:var(--amber);border-bottom:1px solid #3d3a22}
+#mode.real{background:#2a1d1d;color:#ffb4a8}
+#msg{position:fixed;top:calc(var(--head) + 14px);right:18px;z-index:60;width:min(420px,calc(100vw - 36px));margin:0!important}#msg:empty{display:none}
+#msg .msg{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;margin:0;box-shadow:0 14px 40px #0009;border:1px solid #2f5b8a}#msg .msg.err{border-color:#7a3a46}
+#msg .msg button{min-height:0;padding:0 4px;border:0;background:transparent;color:inherit;font-size:18px;line-height:1}
+@media(min-width:851px){
+ body{height:100vh;display:flex;flex-direction:column;overflow:hidden}
+ .workspace{flex:1;min-height:0;grid-template-columns:232px minmax(0,1fr)}
+ .sidebar{overflow-y:auto;padding:16px 12px}
+ #main{overflow-y:auto;min-height:0}
+}
+.sidebar nav{gap:2px}.sidebar nav button{min-height:38px;padding:8px 12px;font-size:14px}
+.nav-group{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#7f93b4;padding:16px 12px 6px}
+.sidebar nav button.new-btn{background:var(--ac);color:#04132b;border-color:var(--ac);text-align:center;margin-bottom:6px;font-weight:700}
+.sidebar nav button.new-btn::before{content:"+ "}.sidebar nav button.new-btn.on{box-shadow:none;background:#7fdcfa;color:#04132b}
+main{padding:26px 28px 40px}
+.page-head{margin:0 0 18px}.page-head h2{margin:0 0 4px;font-size:clamp(22px,2.4vw,28px)}.page-head p{margin:0;color:var(--mut);font-size:14px;max-width:760px}
+.hero{margin-bottom:18px}
+.metric{padding:14px 16px}.metric strong{font-size:30px}
+.tasks{background:#0a1838;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:14px}
+.task{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:13px 16px;border-bottom:1px solid var(--line)}.task:last-child{border-bottom:0}
+.task-kind{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;background:#16416d;color:#b9dcff}.task-kind.due{background:#4a3a14;color:var(--amber)}
+.task-main{min-width:0}.task-main .company-button{font-size:15px}.task-main div{color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task .next-action{white-space:nowrap}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+.link-btn{background:transparent;border:0;color:#8cddf8;padding:4px 0;min-height:0;font-size:13px}
+th{white-space:nowrap}td{overflow-wrap:normal}
+.loc{display:block;max-width:34ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{white-space:nowrap;padding:4px 10px}
+.next-action{white-space:nowrap}
+.sc{flex-direction:column;align-items:flex-start;gap:3px;flex-wrap:nowrap}
+.sc .score-pill{min-width:38px;text-align:center;border:0;padding:4px 8px;font-size:14px}
+.sc.alta .score-pill{background:#14453a;color:var(--green)}.sc.media .score-pill{background:#463812;color:var(--amber)}.sc.baja .score-pill{background:#25324a;color:#c3cfe3}
+.sc.alta,.sc.media,.sc.baja{color:inherit}
+.fac{margin:0 0 10px}
+#main{margin:0 auto;align-self:stretch}
+.workspace.layout-login{grid-template-columns:1fr}.layout-login #main{max-width:none}
+#gem:empty{display:none}
+.detail-badges{display:flex;gap:12px;align-items:center;margin:10px 0 14px}.detail-badges .sc{flex-direction:row;align-items:center}
+@media(min-width:851px){.side{top:var(--head);border-radius:16px 0 0 0}}
+.task-kind{justify-self:start}
+@media(max-width:850px){
+ :root{--head:auto}
+ header{height:auto;flex-wrap:wrap;padding:10px 14px;gap:10px}
+ .brand-title{display:none}.brand img{width:112px}#gem{font-size:11px;padding:4px 9px}
+ #identity{margin-left:auto;width:auto}.brand{flex:1}
+ #searchbox{order:3;flex-basis:100%;margin:0;max-width:none}
+ .nav-group{display:none}.sidebar nav button.new-btn{margin:0 4px 0 0}
+ main{padding:18px 14px 32px}
+ .task{grid-template-columns:minmax(0,1fr);gap:8px}.task .next-action{justify-self:start}
+ .loc{max-width:none;white-space:normal}
+ #msg{top:12px}
+}
 </style></head><body>
-<header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>Growth OS</h1><div class="small mut">Inteligencia comercial</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><span id="account" class="pill" hidden></span></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
+<header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>Growth OS</h1><div class="small mut">Inteligencia comercial</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><div id="account" hidden></div></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
 <script nonce="{{NONCE}}">
 "use strict";
 const TOKEN="{{TOKEN}}";
@@ -88,34 +155,46 @@ const replace=(node,...children)=>node.replaceChildren(...children.flat().filter
 const api=async(path,body)=>{const r=await fetch(path,body===undefined?{}:{method:"POST",headers:{"content-type":"application/json","x-mi-token":TOKEN},body:JSON.stringify(body)});
  if(!r.ok){if(r.status===401&&!path.startsWith("/api/auth/")&&S.teamMode){renderVersion++;S={};sel=null;cur=null;checked.clear();$("#side").replaceChildren();await init()}let m=r.statusText;try{m=(await r.json()).error||m}catch{}throw new Error(m)}return r};
 const J=async(p,b)=>(await api(p,b)).json();
-const flash=(t,err)=>{const m=$("#msg");m.replaceChildren(h("div",{class:"msg"+(err?" err":"")},t));if(!err)setTimeout(()=>m.replaceChildren(),4000)};
+let flashTimer=null;
+const clearFlash=()=>{const m=$("#msg");if(m)m.replaceChildren()};
+const flash=(t,err)=>{const m=$("#msg");const box=h("div",{class:"msg"+(err?" err":""),role:err?"alert":"status"},h("span",{},t),h("button",{type:"button","aria-label":"Cerrar aviso",onclick:clearFlash},"×"));m.replaceChildren(box);if(flashTimer)clearTimeout(flashTimer);flashTimer=setTimeout(()=>{if(m.firstChild===box)clearFlash()},err?9000:4000)};
 const guard=f=>async(...a)=>{try{return await f(...a)}catch(e){flash(e.message,true)}};
 let S={},tab="home",sel=null,checked=new Set(),F={},jump=null;
-const TABS=[["home","Mi día","portfolio"],["prio","Prioridades","portfolio"],["emp","Empresas","portfolio"],["board","Embudo","portfolio"],["seg","Seguimientos","edit"],["cob","Cobros posibles","finance"],["reg","Registrar prospecto","register"],["imp","Importar","import"],["team","Equipo","team"],["audit","Auditoría","audit"],["settings","Configuración","settings"]];
+const TABS=[["reg","Registrar prospecto","register","nuevo"],["home","Mi día","portfolio","Comercial"],["prio","Prioridades","portfolio","Comercial"],["emp","Empresas","portfolio","Comercial"],["board","Embudo","portfolio","Comercial"],["seg","Seguimientos","edit","Comercial"],["cob","Cobros posibles","finance","Comercial"],["imp","Importar","import","Datos"],["team","Equipo","team","Administración"],["audit","Auditoría","audit","Administración"],["settings","Configuración","settings","Administración"]];
 const can=p=>!S.teamMode||S.permissions?.includes(p);
 const allowedTab=([k,l,p])=>k==="team"?S.teamMode&&(can("team")||can("directory")):k==="audit"||k==="reg"?S.teamMode&&can(p):can(p);
-const labels={sin_dato:"—",pequena:"Pequeña",mediana:"Mediana",grande:"Grande",micro:"Micro",logistica:"Logística",eventos_turismo:"Eventos y turismo",comercio_minorista:"Comercio minorista",servicios_profesionales:"Servicios profesionales",borrador_listo:"Borrador listo",respondio:"Respondió",diagnostico:"Diagnóstico",no_contactar:"No contactar",ganado:"Ganado",perdido:"Perdido"};
+const labels={sin_dato:"—",pequena:"Pequeña",mediana:"Mediana",grande:"Grande",micro:"Micro",logistica:"Logística",eventos_turismo:"Eventos y turismo",comercio_minorista:"Comercio minorista",servicios_profesionales:"Servicios profesionales",gastronomia:"Gastronomía",construccion:"Construcción",educacion:"Educación",borrador_listo:"Borrador listo",respondio:"Respondió",diagnostico:"Diagnóstico",no_contactar:"No contactar",ganado:"Ganado",perdido:"Perdido",
+ necesidad_observable:"Necesidad observable",encaje_comercial:"Encaje con nuestros servicios",capacidad_estimada:"Capacidad estimada",urgencia:"Urgencia",acceso_decisor:"Acceso al decisor",plazo_contratacion:"Plazo de contratación",alta:"Alta",media:"Media",baja:"Baja"};
 const friendly=x=>labels[x]||String(x||"—").replace(/_/g," ").replace(/^./,a=>a.toUpperCase());
+const COUNTRIES={CL:"Chile",MX:"México",AR:"Argentina",PE:"Perú",CO:"Colombia",ES:"España",PY:"Paraguay",UY:"Uruguay",BO:"Bolivia",EC:"Ecuador",PA:"Panamá",US:"Estados Unidos",BR:"Brasil"};
+const place=c=>[c.city,c.region,COUNTRIES[c.country]||c.country].filter(x=>x&&x!=="sin_dato").join(", ");
+const ACTIONS={"Registrar base de licitud y canal":"Definir cómo contactar","Identificar acceso al decisor":"Identificar al decisor","Definir prestación a ofrecer":"Elegir servicio a ofrecer","Generar y revisar borrador":"Preparar mensaje","Cumplir seguimiento":"Hacer seguimiento","Agendar próximo seguimiento":"Agendar seguimiento"};
+const actionLabel=a=>ACTIONS[a]||a;
+const pageHead=(title,sub)=>h("div",{class:"page-head"},h("h2",{},title),sub?h("p",{},sub):null);
 const serviceChip=code=>{const svc=S.catalog?.find(x=>x.code===code);return h("span",{class:"service "+(svc?.division||"").toLowerCase(),title:code+" · "+(svc?.label||code)},svc?.label||code)};
 const stageChip=x=>h("span",{class:"stage "+x},friendly(x));
 
 const kindB=k=>h("span",{class:"b "+k},k);
-const scoreCell=c=>h("span",{class:"sc "+c.priority,title:"Puntuación heurística; abra la ficha para ver los factores"},h("span",{class:"score-pill"},c.score),h("small",{},"conf. "+c.confidence+"%"));
+const scoreCell=c=>h("span",{class:"sc "+c.priority,title:"Prioridad "+friendly(c.priority).toLowerCase()+". Abre la ficha para ver de dónde sale cada punto."},h("span",{class:"score-pill"},c.score),h("small",{},"conf. "+c.confidence+"%"));
 let first=true;async function refreshStatus(){S=await J("/api/status");updateStatus()}
-function updateStatus(){$("#mode").textContent=S.mode==="real"?"Datos reales · acceso local":"Entorno de demostración · datos ficticios";const G=S.gemini||{};
- $("#gem").textContent=(G.available||G.enabled)&&!G.pausaHasta&&(!G.restantes||G.restantes.porDia>0)?(G.restantes?.porDia<=3?"● IA con cuota baja":"● IA disponible"):"○ IA no disponible";
- $("#gem").className="pill "+(G.enabled&&G.restantes?.porDia<=3?"warn":"");$("#gem").title=can("settings")?"Ver cuotas y configuración en Configuración":"Estado del asistente";
- const search=$("#searchbox");if(search){search.hidden=!can("portfolio");const input=h("input",{class:"global-search",placeholder:"Buscar empresas · Ctrl+K",value:F.q||"",id:"global-search","aria-label":"Buscar empresas"});replace(search,h("form",{class:"row2 tight",style:"width:100%;margin:0",onsubmit:e=>{e.preventDefault();F={q:input.value.trim()};go("emp")}},input,h("button",{type:"submit"},"Ir")))}
- const account=$("#account");if(account){account.hidden=!S.teamMode;replace(account,S.user?S.user.name+" · "+S.user.roleLabel:"",S.teamMode?h("button",{onclick:guard(async()=>{await J("/api/auth/logout",{});renderVersion++;S={};sel=null;cur=null;checked.clear();F={};await init()})},"Salir"):null)}
+function updateStatus(){$("#mode").textContent=S.mode==="real"?"Datos reales · solo en este computador":"Entorno de demostración · datos ficticios";$("#mode").className=S.mode==="real"?"real":"";const G=S.gemini||{};
+ const iaOn=(G.available||G.enabled)&&!G.pausaHasta&&(!G.restantes||G.restantes.porDia>0),iaLow=iaOn&&G.restantes?.porDia<=3;
+ $("#gem").textContent=iaOn?(iaLow?"● IA con cuota baja":"● IA disponible"):"○ IA no disponible";
+ $("#gem").className="pill "+(iaLow?"warn":iaOn?"on":"off");$("#gem").title=can("settings")?"Ver cuotas y configuración en Configuración":"Estado del asistente";
+ const search=$("#searchbox");if(search){search.hidden=!can("portfolio");const input=h("input",{class:"global-search",type:"search",placeholder:"Buscar empresas…  Ctrl+K",value:F.q||"",id:"global-search","aria-label":"Buscar empresas"});replace(search,h("form",{role:"search",onsubmit:e=>{e.preventDefault();F=input.value.trim()?{q:input.value.trim()}:{};go("emp")}},input))}
+ const account=$("#account");if(account){account.hidden=!S.teamMode||!S.user;const u=S.user;const words=u?u.name.split(/\s+/).filter(Boolean):[],initials=words.length?(words[0][0]+(words.length>1?words[words.length>=3?words.length-2:1][0]:"")).toUpperCase():"";
+  replace(account,u?h("details",{class:"acct"},h("summary",{title:u.name+" · "+u.roleLabel,"aria-label":"Cuenta de "+u.name},initials),h("div",{class:"acct-menu"},h("b",{},u.name),h("span",{},u.roleLabel+" · @"+u.username),h("button",{onclick:guard(async()=>{await J("/api/auth/logout",{});renderVersion++;S={};sel=null;cur=null;checked.clear();F={};clearFlash();await init()})},"Cerrar sesión"))):null)}
 }
 const init=guard(async()=>{const session=await J("/api/session");const ws=$("#workspace");if(session.teamMode&&!session.user){renderVersion++;sel=null;cur=null;checked.clear();if(ws)ws.className="workspace layout-login";$("#tabs").replaceChildren();$("#side").hidden=true;$("#main").className="";$("#mode").textContent="Demostración · acceso local";$("#gem").textContent="";const search=$("#searchbox");if(search){search.hidden=true;search.replaceChildren()}const a=$("#account");if(a){a.hidden=true;a.replaceChildren()}showLogin(session.needsSetup?"setup":"login");return}
  if(ws)ws.className="workspace";await refreshStatus();if(S.teamMode&&!TABS.filter(allowedTab).some(x=>x[0]===tab))tab=TABS.filter(allowedTab)[0]?.[0]||"team";if(first&&location.hash.length>1&&can("portfolio")){sel=location.hash.slice(1);tab="emp"}first=false;return render()});
 function showLogin(type){const name=h("input",{placeholder:"Nombre visible",autoComplete:"name"}),username=h("input",{placeholder:"Usuario",autoComplete:"username"}),password=h("input",{type:"password",placeholder:type==="login"?"Contraseña":"14 o más caracteres",autoComplete:type==="login"?"current-password":"new-password"}),code=h("input",{type:"password",placeholder:"Código de un solo uso",autoComplete:"off"}),isLogin=type==="login";
  const submit=h("button",{class:"pri",type:"submit"},isLogin?"Iniciar sesión":type==="setup"?"Crear cuenta CEO":"Activar invitación");
  replace($("#view"),h("section",{class:"auth-panel"},h("h2",{},isLogin?"Inicia sesión":type==="setup"?"Configura tu cuenta de Dirección":"Activa tu cuenta"),h("p",{class:"mut small"},type==="setup"?"Usa el código de inicialización que aparece en la terminal.":type==="claim"?"Usa el código que te entregó Dirección.":"Portal interno con permisos individuales."),
- h("form",{onsubmit:guard(async e=>{e.preventDefault();submit.disabled=true;try{await J("/api/auth/"+type,{name:name.value,username:username.value,password:password.value,code:code.value});password.value="";code.value="";tab="home";await init()}finally{submit.disabled=false}})},!isLogin?h("label",{},"Nombre",name):null,h("label",{},"Usuario",username),h("label",{},"Contraseña",password),!isLogin?h("label",{},"Código",code):null,submit),
+ h("form",{onsubmit:guard(async e=>{e.preventDefault();submit.disabled=true;try{await J("/api/auth/"+type,{name:name.value,username:username.value,password:password.value,code:code.value});password.value="";code.value="";tab="home";clearFlash();await init()}finally{submit.disabled=false}})},!isLogin?h("label",{},"Nombre",name):null,h("label",{},"Usuario",username),h("label",{},"Contraseña",password),!isLogin?h("label",{},"Código",code):null,submit),
  type!=="setup"?h("button",{class:"auth-switch",onclick:()=>showLogin(isLogin?"claim":"login")},isLogin?"Tengo una invitación":"Volver al inicio de sesión"):null))}
-function nav(){ $("#tabs").replaceChildren(...TABS.filter(allowedTab).map(([k,l])=>h("button",{class:tab===k?"on":"","aria-current":tab===k?"page":"false",onclick:()=>{tab=k;sel=null;cur=null;render()}},l))) }
+function nav(){const out=[];let group=null;for(const [k,l,,g] of TABS.filter(allowedTab)){if(g!=="nuevo"&&g!==group){group=g;out.push(h("div",{class:"nav-group"},g))}
+  out.push(h("button",{class:(g==="nuevo"?"new-btn ":"")+(tab===k?"on":""),"aria-current":tab===k?"page":"false",onclick:()=>{clearFlash();tab=k;sel=null;cur=null;render()}},l))}
+ $("#tabs").replaceChildren(...out)}
 let renderVersion=0;
 const render=guard(async()=>{const version=++renderVersion;nav();const v=$("#view"),side=$("#side"),split=!!sel;$("#main").className=split?"split":"";side.hidden=!split;if(!split){replace(side,);cur=null}
  else{replace(side,h("p",{class:"mut",role:"status"},"Cargando ficha comercial…"))}
@@ -124,12 +203,18 @@ const render=guard(async()=>{const version=++renderVersion;nav();const v=$("#vie
  if(split){try{await vDetail(false,version);if(version===renderVersion){if(window.matchMedia("(max-width: 850px)").matches)side.scrollIntoView({block:"start"});if(jump){const target=$("#"+jump);jump=null;if(target)target.scrollIntoView({block:"start"})}}}catch(e){if(version===renderVersion){replace(side,h("div",{class:"msg err",role:"alert"},"No se pudo abrir la ficha: "+e.message),h("button",{onclick:()=>{sel=null;render()}},"Volver al listado"),h("button",{onclick:render},"Reintentar"))}}}
 });
 function labelTables(root){for(const table of root.querySelectorAll("table")){const labels=[...table.querySelectorAll("thead th")].map(x=>x.textContent);for(const tr of table.querySelectorAll("tbody tr"))[...tr.children].forEach((td,i)=>td.setAttribute("data-label",labels[i]||""))}}
-const go=k=>{tab=k;sel=null;cur=null;render()};
+const go=k=>{clearFlash();tab=k;sel=null;cur=null;render()};
 const vHome=async v=>{const [d,p,f,c]=await Promise.all([J("/api/companies"),J("/api/priority"),can("edit")?J("/api/followups?due="+S.today):[],can("finance")?J("/api/cobros"):null]);const metric=(label,value,action,k)=>h("div",{class:"metric"},h("span",{},label),h("strong",{},value),action?h("button",{onclick:()=>go(k)},action):null);
  const day=new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"});
  replace(v,h("section",{class:"hero"},h("h2",{},"Hola, "+(S.user?.name?.split(" ")[0]||"Andrés")),h("p",{},friendly(day)+" · Tu día en MasterTech")),
  h("section",{class:"metrics"},metric("Empresas por revisar",d.items.filter(x=>x.stage==="nuevo").length, "Revisar empresas →","emp"),metric("Oportunidades prioritarias",p.length,"Ver prioridades →","prio"),can("edit")?metric("Seguimientos para hoy o vencidos",f.length,f.length?"Revisar agenda →":"Programar seguimiento →",f.length?"seg":"emp"):metric("Empresas disponibles",d.items.length,"Consultar empresas →","emp"),c?metric("Con cobro previsto",c.rows.length,"Ver cobros estimados →","cob"):null),
- h("h2",{class:"section-heading"},"Oportunidades prioritarias"),h("p",{class:"mut small"},"Revisa necesidades y próximos pasos. El score no mide intención de compra."),exportBar(),h("table",{},head("","Empresa","Industria","Score / confianza","Prestaciones","Etapa","Próxima acción"),h("tbody",{},p.map(x=>row(x,y=>y.action)))))};
+ h("h2",{class:"section-heading"},"Para hoy"),h("p",{class:"mut small"},"Primero los seguimientos que vencen; después las empresas con mejor puntaje que esperan un paso."),
+ (()=>{const tasks=[...f.map(x=>({kind:"Seguimiento",due:true,id:x.id,name:x.name,meta:(x.date<S.today?"Vencido el "+x.date:"Hoy")+(x.note?" · "+x.note:""),label:"Abrir ficha",action:"seguimiento"})),
+   ...p.filter(x=>!f.some(y=>y.id===x.id)).map(x=>({kind:actionLabel(x.action),id:x.id,name:x.name,meta:place(x)+" · score "+x.score,label:actionLabel(x.action),action:x.action}))].slice(0,5);
+  return tasks.length?h("div",{class:"tasks"},tasks.map(t=>h("div",{class:"task"},h("span",{class:"task-kind"+(t.due?" due":"")},t.due?"Seguimiento":"Pendiente"),
+   h("div",{class:"task-main"},h("button",{class:"company-button",onclick:()=>{sel=t.id;render()}},t.name),h("div",{},t.meta)),
+   h("button",{class:"next-action",onclick:()=>selectCompany(t.id,t.action)},t.label)))):h("div",{class:"tasks empty"},can("import")?"No hay tareas pendientes. Registra o importa empresas para empezar.":"No hay tareas pendientes. Registra un prospecto o pide a Operaciones que te asigne empresas.")})(),
+ p.length>5?h("button",{class:"link-btn",onclick:()=>go("prio")},"Ver las "+p.length+" prioridades →"):null)};
 const vBoard=async v=>{const {items}=await J("/api/companies");replace(v,h("h2",{},"Embudo comercial"),h("p",{class:"mut small"},"Abre la ficha para actualizar la etapa según tus permisos."),h("div",{class:"board"},S.stages.map(stage=>{const rows=items.filter(c=>c.stage===stage);return h("section",{class:"board-column"},h("h3",{},friendly(stage)+" · "+rows.length),rows.length?rows.map(c=>h("button",{class:"board-card",onclick:()=>selectCompany(c.id)},h("b",{},c.name),h("p",{},friendly(c.industry)+" · "+(c.city==="sin_dato"?"—":c.city)),scoreCell(c))):h("p",{class:"mut small"},"Sin empresas"))})))};
 const vSettings=v=>replace(v,h("h2",{},"Configuración"),vGemini());
 const vRegister=v=>{const fields=[["nombre","Nombre de empresa"],["sitio_web","Dominio o web"],["pais","País"],["region","Región"],["ciudad","Ciudad"],["industria","Industria"],["empleados","Número de empleados"]];
@@ -143,23 +228,23 @@ const selectCompany=(id,action)=>{sel=id;jump=action?.includes("sitio web")?"aud
 function toggleExport(){document.querySelectorAll(".exportbar").forEach(x=>x.hidden=checked.size===0);document.querySelectorAll(".selected-count").forEach(x=>x.textContent=checked.size+" seleccionadas")}
 function row(c,extra){return h("tr",{class:"row"+(sel===c.id?" sel":""),onclick:e=>{if(e.target.type==="checkbox"||e.target.tagName==="BUTTON")return;sel=c.id;render()}},
  h("td",{},can("export")?h("input",{type:"checkbox","aria-label":"Seleccionar "+c.name,checked:checked.has(c.id),onchange:e=>{e.target.checked?checked.add(c.id):checked.delete(c.id);toggleExport()}}):null),
- h("td",{},h("button",{class:"company-button",onclick:()=>{sel=c.id;render()}},c.name),h("div",{class:"mut small"},[c.city,c.region,c.country].filter(x=>x&&x!=="sin_dato").join(", ")+(c.domain?" · "+c.domain:""))),
- h("td",{},friendly(c.industry),h("div",{class:"mut small"},friendly(c.size))),h("td",{},scoreCell(c)),h("td",{},c.services.map(serviceChip)),h("td",{},stageChip(c.stage)),extra?h("td",{},h("button",{class:"next-action",onclick:()=>selectCompany(c.id,extra(c))},extra(c))):null)}
+ h("td",{},h("button",{class:"company-button",onclick:()=>{sel=c.id;render()}},c.name),h("span",{class:"mut small loc",title:place(c)+(c.domain?" · "+c.domain:"")},place(c)+(c.domain?" · "+c.domain:""))),
+ h("td",{},friendly(c.industry),h("div",{class:"mut small"},friendly(c.size))),h("td",{},scoreCell(c)),h("td",{},c.services.map(serviceChip)),h("td",{},stageChip(c.stage)),extra?h("td",{},h("button",{class:"next-action",title:extra(c),onclick:()=>selectCompany(c.id,extra(c))},actionLabel(extra(c)))):null)}
 const exportBar=()=>can("export")?h("div",{class:"row2 tight exportbar",hidden:checked.size===0},h("button",{onclick:()=>exportSel("csv")},"Exportar CSV"),h("button",{onclick:()=>exportSel("json")},"JSON"),h("span",{class:"mut small selected-count"},checked.size+" seleccionadas")):null;
 const exportSel=guard(async f=>{if(!checked.size)throw new Error("seleccione al menos una empresa");const r=await api("/api/export?format="+f+"&ids="+[...checked].join(","));const u=URL.createObjectURL(await r.blob());const a=h("a",{href:u,download:"oportunidades."+f});document.body.append(a);a.click();a.remove();URL.revokeObjectURL(u)});
 const head=(...c)=>h("thead",{},h("tr",{},c.map(x=>h("th",{},x))));
-const vPrio=guard(async v=>{const l=await J("/api/priority");replace(v,h("p",{class:"mut"},"Empresas vivas con prestación OFERTABLE, ordenadas por score. Score = heurística explicable, no probabilidad de compra. Un clic abre la ficha."),exportBar(),
+const vPrio=guard(async v=>{const l=await J("/api/priority");replace(v,pageHead("Prioridades","Empresas a las que hoy podemos ofrecer un servicio, ordenadas por puntaje. El puntaje es una guía explicable, no una probabilidad de compra. Haz clic en una fila para abrir su ficha."),exportBar(),
  h("table",{},head("","Empresa","Industria","Score / confianza","Prestaciones","Etapa","Próxima acción"),h("tbody",{},l.map(c=>row(c,x=>x.action)))))});
 const vEmp=guard(async v=>{const q=new URLSearchParams(F);const d=await J("/api/companies?"+q);const opt=(k,l)=>h("select",{onchange:e=>{F[k]=e.target.value;if(!F[k])delete F[k];render()}},h("option",{value:""},l),Object.entries(d.facets[k]).sort().map(([x,n])=>h("option",{value:x,selected:F[k]===x},friendly(x)+" ("+n+")")));
- replace(v,h("div",{class:"filters"},h("input",{placeholder:"Buscar nombre, dominio, ciudad…",value:F.q||"",onchange:e=>{F.q=e.target.value;if(!F.q)delete F.q;render()}}),opt("country","País"),opt("region","Región"),opt("city","Ciudad"),opt("industry","Industria"),opt("size","Tamaño"),opt("stage","Etapa"),opt("service","Oportunidad"),
+ replace(v,pageHead("Empresas","Toda la cartera, con filtros por país, industria, etapa y servicio."),h("div",{class:"filters"},h("input",{placeholder:"Buscar nombre, dominio, ciudad…",value:F.q||"",onchange:e=>{F.q=e.target.value;if(!F.q)delete F.q;render()}}),opt("country","País"),opt("region","Región"),opt("city","Ciudad"),opt("industry","Industria"),opt("size","Tamaño"),opt("stage","Etapa"),opt("service","Oportunidad"),
   h("input",{type:"number",placeholder:"score ≥",value:F.min||"",style:"width:90px",onchange:e=>{F.min=e.target.value;if(!F.min)delete F.min;render()}}),h("button",{onclick:()=>{F={};render()}},"Limpiar")),
   exportBar(),h("p",{class:"mut small"},d.items.length+" empresas"),h("table",{},head("","Empresa","Industria","Score / confianza","Prestaciones","Etapa"),h("tbody",{},d.items.map(c=>row(c)))))});
-const vSeg=guard(async v=>{const l=await J("/api/followups");replace(v,h("h3",{},"Seguimientos pendientes"),l.length?h("table",{},head("Fecha","Empresa","Etapa","Nota",""),h("tbody",{},l.map(f=>h("tr",{class:"row",onclick:()=>{sel=f.id;render()}},h("td",{},f.date),h("td",{},f.name),h("td",{},f.stage),h("td",{},f.note),h("td",{},h("button",{onclick:guard(async e=>{e.stopPropagation();await J("/api/company/"+f.id+"/followup-done",{date:f.date});render()})},"Hecho")))))):h("p",{class:"mut"},"Sin seguimientos pendientes."))});
-const vCob=guard(async v=>{const p=await J("/api/cobros");replace(v,h("div",{class:"msg"},p.note),h("p",{},"Totales estimados: "+(Object.entries(p.totals).map(([k,x])=>k+" "+x.toLocaleString("es-CL")).join(" · ")||"—")),
- h("table",{},head("Fecha estimada","Empresa","Prestación","Monto estimado","Etapa"),h("tbody",{},p.rows.map(r=>h("tr",{class:"row",onclick:()=>{sel=r.id;render()}},h("td",{},r.payDate),h("td",{},r.name),h("td",{},r.service||"-"),h("td",{},r.amount==null?"?":r.amount.toLocaleString("es-CL")+" "+r.currency),h("td",{},r.stage+(r.reconcile?" · conciliar":"")))))))});
+const vSeg=guard(async v=>{const l=await J("/api/followups");replace(v,pageHead("Seguimientos","Próximos contactos agendados. Se agendan desde la ficha de cada empresa."),l.length?h("table",{},head("Fecha","Empresa","Etapa","Nota",""),h("tbody",{},l.map(f=>h("tr",{class:"row",onclick:()=>{sel=f.id;render()}},h("td",{},f.date),h("td",{},f.name),h("td",{},stageChip(f.stage)),h("td",{},f.note),h("td",{},h("button",{onclick:guard(async e=>{e.stopPropagation();await J("/api/company/"+f.id+"/followup-done",{date:f.date});render()})},"Hecho")))))):h("div",{class:"tasks empty"},"Sin seguimientos pendientes. Abre una empresa y usa «Agendar» en Etapa y seguimiento."))});
+const vCob=guard(async v=>{const p=await J("/api/cobros");replace(v,pageHead("Cobros posibles","Montos estimados que Dirección registró en cada oportunidad, sumados por moneda."),h("div",{class:"msg"},p.note),h("p",{},"Totales estimados: "+(Object.entries(p.totals).map(([k,x])=>k+" "+x.toLocaleString("es-CL")).join(" · ")||"—")),
+ h("table",{},head("Fecha estimada","Empresa","Prestación","Monto estimado","Etapa"),h("tbody",{},p.rows.map(r=>h("tr",{class:"row",onclick:()=>{sel=r.id;render()}},h("td",{},r.payDate),h("td",{},r.name),h("td",{},r.service||"-"),h("td",{},r.amount==null?"?":r.amount.toLocaleString("es-CL")+" "+r.currency),h("td",{},stageChip(r.stage),r.reconcile?" · conciliar":""))))),p.rows.length?null:h("div",{class:"tasks empty"},"Todavía no hay cobros estimados. Se registran en la ficha, en «Oportunidad y cobro estimado»."))});
 function vImp(v){const ta=h("textarea",{rows:8,style:"width:100%",placeholder:"…o pegue aquí el contenido (CSV/JSON)"});const ad=h("select",{},S.adapters.map(a=>h("option",{value:a},a)));const pais=h("input",{placeholder:"país (si la fuente no lo trae)"});const lim=h("input",{type:"number",placeholder:"límite de filas"});const out=h("div",{});
  const file=h("input",{type:"file",onchange:e=>{const f=e.target.files[0];if(f)f.text().then(t=>ta.value=t)}});
- replace(v,h("div",{class:"card"},h("h3",{},"Importar archivo obtenido de una fuente autorizada"),h("p",{class:"mut small"},"Modo "+S.mode+": solo se aceptan fuentes "+(S.mode==="real"?"reales (denue_inegi, ocds, osm, csv_manual)":"sintéticas")+". No se leen teléfonos ni correos. Ver docs/FUENTES.md."),
+ replace(v,pageHead("Importar empresas","Carga un archivo CSV o JSON de una fuente autorizada. Los duplicados se fusionan y no se guardan teléfonos ni correos personales."),h("div",{class:"card"},h("h3",{},"Importar archivo obtenido de una fuente autorizada"),h("p",{class:"mut small"},"Modo "+S.mode+": solo se aceptan fuentes "+(S.mode==="real"?"reales (denue_inegi, ocds, osm, csv_manual)":"sintéticas")+". No se leen teléfonos ni correos. Ver docs/FUENTES.md."),
   h("div",{class:"row2"},ad,pais,lim),file,ta,h("div",{class:"row2"},h("button",{class:"pri",onclick:guard(async()=>{const r=await J("/api/import",{adapter:ad.value,text:ta.value,pais:pais.value,limit:lim.value||undefined});out.replaceChildren(h("div",{class:"msg"},`Filas ${r.rows} · nuevas ${r.added} · fusionadas ${r.merged} · duplicadas en archivo ${r.duplicatesInFile} · rechazadas ${r.rejected.length}`),...r.rejected.slice(0,10).map(x=>h("div",{class:"small mut"},`línea ${x.line}: ${x.reason}`)));await init()})},"Importar")),out),
   h("div",{class:"card"},h("h3",{},"Catálogo y estado operativo (N04 v0.2 · EN_REVISIÓN)"),h("div",{},S.catalog.map(s=>h("span",{class:"b "+(s.estado==="ofertable"?"":"piloto")},s.code+" "+s.label+" · "+s.estado)))),
   null)}
@@ -175,22 +260,23 @@ const act=(fn)=>guard(async()=>{await fn();await detailReload()});
 let cur=null;async function detailReload(){await refreshStatus();await vDetail(false,renderVersion)}
 async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if(!skip||!cur||cur.id!==id){const found=await J("/api/company/"+encodeURIComponent(id));if(version!==renderVersion||sel!==id)return;cur=found}const c=cur;const side=$("#side");
  const inp=(id,ph,val="",t="text")=>h("input",{id,placeholder:ph,value:val||"",type:t});
- const sc=c.scoring;const bx=x=>h("div",{class:"small"},h("div",{},h("b",{},x.factor.replace(/_/g," ")+" "),x.points+"/"+x.max+" ",kindB(x.kind)),h("div",{class:"bar"},h("i",{style:"width:"+Math.round(100*x.points/x.max)+"%"})),h("div",{class:"mut"},x.reason));
+ const sc=c.scoring;const bx=x=>h("div",{class:"small fac"},h("div",{},h("b",{},friendly(x.factor)+" "),x.points+"/"+x.max+" ",kindB(x.kind)),h("div",{class:"bar"},h("i",{style:"width:"+Math.round(100*x.points/x.max)+"%"})),h("div",{class:"mut"},String(x.reason).replace(/_/g," ")));
  const stageSel=h("select",{id:"st"},S.stages.filter(s=>can("close")||!["ganado","perdido"].includes(s)||s===c.stage).map(s=>h("option",{value:s,selected:s===c.stage},friendly(s))));
  const g=id=>$("#"+id).value;const assignees=S.teamMode&&can("assign")?(await J("/api/team")).users.filter(u=>u.active&&["ceo","coo","seller"].includes(u.role)):[];if(version!==renderVersion||sel!==id)return;
  const owner=h("select",{},h("option",{value:"",selected:!c.ownerId},"Sin asignar"),assignees.map(u=>h("option",{value:u.id,selected:c.ownerId===u.id},u.name+" · "+u.roleLabel)));
  replace(side,
   h("div",{class:"detail-heading"},h("h2",{},c.name),h("button",{"aria-label":"Cerrar ficha",onclick:()=>{sel=null;cur=null;render()}},"Volver")),
-  h("div",{class:"mut small detail-meta"},[c.city,c.region,c.country,c.industry,c.size].filter(x=>x&&x!=="sin_dato").join(" · ")+(c.domain?" · "+c.domain:"")),
+  h("div",{class:"mut small detail-meta"},[place(c),c.industry!=="sin_dato"?friendly(c.industry):"",c.size!=="sin_dato"?friendly(c.size):"",c.domain].filter(Boolean).join(" · ")),
+  h("div",{class:"detail-badges"},stageChip(c.stage),scoreCell({score:sc.score,priority:sc.priority,confidence:sc.confidence})),
   can("edit")?h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:()=>$("#draft-card").scrollIntoView({block:"start"})},"Preparar borrador")):null,
   S.teamMode&&can("assign")?h("div",{class:"card"},h("h3",{},"Responsable"),h("div",{class:"row2"},owner,h("button",{onclick:act(()=>J("/api/company/"+c.id+"/assign",{ownerId:owner.value}))},"Asignar"))):null,
-  h("div",{class:"card"},h("h3",{},"Score "+sc.score+" · "+sc.priority+" · confianza "+sc.confidence+"% (puntos sin inferencias)"),sc.factors.map(bx),h("div",{class:"small mut"},"Heurística: no mide intención de compra.")),
-  h("div",{class:"card",id:"audit-card"},h("h3",{},"Necesidades (hecho / declarado / inferencia)"),Object.keys(c.needMeta||{}).length||c.needs.length?c.needs.map(n=>h("div",{class:"small"},h("b",{},n+" "),kindB(c.needMeta?.[n]?.kind||"declarado"),h("div",{class:"mut"},c.needMeta?.[n]?.evidence||""))):h("span",{class:"mut small"},"sin necesidades registradas"),
+  h("div",{class:"card"},h("h3",{},"Por qué tiene "+sc.score+" puntos"),h("p",{class:"small mut"},"Prioridad "+friendly(sc.priority).toLowerCase()+" · confianza "+sc.confidence+"% (la parte del puntaje que no depende de suposiciones). No mide intención de compra."),sc.factors.map(bx)),
+  h("div",{class:"card",id:"audit-card"},h("h3",{},"Necesidades detectadas"),Object.keys(c.needMeta||{}).length||c.needs.length?c.needs.map(n=>h("div",{class:"small fac"},h("b",{},friendly(n)+" "),kindB(c.needMeta?.[n]?.kind||"declarado"),h("div",{class:"mut"},c.needMeta?.[n]?.evidence||""))):h("span",{class:"mut small"},"sin necesidades registradas"),
    c.web?h("div",{class:"small mut"},"Análisis web "+c.web.auditedAt.slice(0,10)+" · "+(c.web.reachable?"respondió":"sin respuesta")+" · plataforma "+(c.web.summary?.platform||"?")):null,
    can("edit")?h("button",{disabled:!c.domain,onclick:act(async()=>{flash("Analizando (1 petición, respeta robots.txt)…");const r=await J("/api/company/"+c.id+"/audit",{});flash(r.skipped?"Omitido: "+r.skipped:"Análisis listo: "+r.needs.length+" necesidades")})},"Analizar sitio web"):null,
    c.web?.observations?.length?h("details",{},h("summary",{class:"small"},c.web.observations.length+" observaciones"),c.web.observations.map(o=>h("div",{class:"small"},kindB(o.kind),o.categoria+": "+o.evidencia))):null),
   h("div",{class:"card"},h("h3",{},"Prestaciones sugeridas"),sc.services.length?sc.services.map(s=>h("div",{class:"small"},h("b",{},s.service+" "),S.catalog.find(x=>x.code===s.service)?.label+" ",h("span",{class:"b "+(s.estado==="ofertable"?"":"piloto")},s.estado),s.estado!=="ofertable"?h("div",{class:"mut"},s.estado==="evaluacion"?"Requiere evaluación individual de Dirección.":"Confirmar capacidad, alcance y precio con Dirección."):null)):h("span",{class:"mut small"},"ninguna ofrecible")),
-  can("edit")?h("div",{class:"card",id:"contact-card"},h("h3",{},"Contacto y licitud (obligatorio antes de contactar)"),h("div",{class:"row2"},h("select",{id:"ch"},h("option",{value:""},"canal"),S.channels.map(x=>h("option",{value:x,selected:x===c.contactChannel},x))),h("select",{id:"dc"},S.decisor.map(x=>h("option",{value:x,selected:x===c.decisorAccess},"decisor: "+x)))),inp("bs","Base de licitud / procedencia del contacto",c.contactBasis),
+  can("edit")?h("div",{class:"card",id:"contact-card"},h("h3",{},"Cómo contactar"),h("p",{class:"small mut"},"Obligatorio antes de escribirle: por qué canal, cómo llegamos al decisor y de dónde obtuvimos el contacto (base de licitud)."),h("div",{class:"row2"},h("select",{id:"ch"},h("option",{value:""},"canal"),S.channels.map(x=>h("option",{value:x,selected:x===c.contactChannel},x))),h("select",{id:"dc"},S.decisor.map(x=>h("option",{value:x,selected:x===c.decisorAccess},"decisor: "+x)))),inp("bs","De dónde viene el contacto (ej.: formulario público de su web, referido por…)",c.contactBasis),
    h("button",{onclick:act(()=>J("/api/company/"+c.id+"/contact",{basis:g("bs"),channel:g("ch"),decisorAccess:g("dc")}))},"Guardar")):null,
   can("edit")?h("div",{class:"card",id:"opp-card"},h("h3",{},"Oportunidad y cobro estimado (manual, privado)"),h("div",{class:"row2"},h("select",{id:"sv"},h("option",{value:""},"prestación"),S.catalog.filter(x=>x.ofrecible).map(x=>h("option",{value:x.code,selected:x.code===c.opp?.service},x.code+" "+x.label))),can("price")?inp("am","monto",c.opp?.amount??"","number"):null,can("price")?h("select",{id:"cu"},["","CLP","MXN","EUR","USD"].map(x=>h("option",{value:x,selected:x===c.opp?.currency},x||"moneda"))):null),
    h("div",{class:"row2"},h("label",{class:"small mut"},"decisión prevista",inp("dd","",c.opp?.decisionDate,"date")),can("price")?h("label",{class:"small mut"},"cobro estimado",inp("pd","",c.opp?.payDate,"date")):null),
