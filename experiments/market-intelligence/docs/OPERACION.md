@@ -65,7 +65,28 @@ Copia el `.enc` con fecha, comprueba el hash y **abre la copia** con la frase pa
 **Cambiar la frase:** no hay comando; exporte a una ruta externa, cree una base nueva con otra frase (`MI_DATA_DIR` nuevo) e importe. Rotar la frase es raro; hágalo si sospecha que se filtró.
 
 ## 7. Gemini
-Sigue **desactivado**. Se activa solo con todas las compuertas del README (créditos verificados, presupuesto y precios vigentes). No lo active hasta confirmar los créditos.
+
+Desactivado mientras no se configure. Hay dos modos separados; el de pago conserva todas sus compuertas financieras.
+
+**Resultados reales verificados por Dirección (15/12/2026, PowerShell, proyecto "Default Gemini Project", nivel gratuito sin facturación):** ListModels HTTP 200; `gemini-3.5-flash-lite` HTTP 200; una generación con 11 tokens de entrada y 7 de salida; `gemini-4-hydrogen` HTTP 503 por saturación (por eso no es el modelo por defecto).
+
+**Primera vez (guardar la clave, una sola vez por equipo):**
+```powershell
+powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -ConfigurarGemini
+```
+Pega la clave; no se muestra en pantalla. Queda cifrada con DPAPI (solo su usuario en este equipo) en la carpeta privada, **fuera del repositorio**. Si cambia de equipo o de usuario de Windows, hay que volver a guardarla.
+
+**Cada arranque con Gemini gratuito:**
+```powershell
+powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -GeminiGratuito
+```
+Pide escribir `CONFIRMO` para confirmar que el proyecto **no** tiene facturación habilitada. Sin eso, no arranca en modo gratuito. Añada `-Sintetico` para la base de demostración.
+
+**Qué se envía y qué no.** En modo gratuito viajan solo país, industria, tamaño, necesidades observables y la prestación. **Nunca** el nombre de la empresa, el dominio, la región, la ciudad, teléfonos, correos ni notas. El nombre se inserta en local al final. Con datos reales sigue haciendo falta `GEMINI_DATA_APPROVED=1`. Si por cualquier motivo un identificador llegara al texto a enviar, la llamada no se hace y se usa la plantilla local.
+
+**Cuotas y caídas.** Límites por defecto en gratuito: 4 por minuto, 3 por ejecución, 20 por día; ajústelos con `GEMINI_MAX_CALLS_MIN`, `GEMINI_MAX_CALLS_RUN` y `GEMINI_MAX_CALLS_DAY` según las cuotas que vea en AI Studio. Un 429 o un 503 no interrumpen el trabajo: sale la plantilla local y Gemini queda en pausa unos segundos. La pestaña **Importar** muestra modelo, modo, solicitudes disponibles, tokens consumidos y motivos de bloqueo.
+
+**No active la facturación.** Si algún día se activa, el modo gratuito deja de ser aplicable: hay que pasar a `GEMINI_TIER=paid` con presupuesto y precios vigentes.
 
 ## 8. Decisión operativa de catálogo para Operación Fénix (propuesta de Dirección, 2026-12-14)
 Habilitación comercial propuesta: **M01, M03, M04, C01, C02**, sujetos a capacidad, alcance y precio confirmado por Dirección. **M02, MS01, MS02, S01**: evaluación individual. **MS03, S02**: restringidos. **Ciberseguridad**: evaluación técnica y autorización específica. Es una decisión operativa de Fénix, **no** una ratificación general del catálogo N04. Ya está reflejada en `catalog.mjs`: `ofertable` (Technology), `habilitado` (M01, M03, M04, C01, C02), `evaluacion` (M02, MS01, MS02, S01; se sugieren con aviso y no se priorizan), `restringido` (MS03, S02, CY; nunca se sugieren).
