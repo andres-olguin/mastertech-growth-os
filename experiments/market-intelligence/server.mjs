@@ -12,7 +12,7 @@ import { DECISOR } from "./scoring.mjs";
 import { CATALOG, isOffered, isSellable } from "./catalog.mjs";
 import { exportCsv, exportJson } from "./export.mjs";
 import { templateDraft } from "./drafts.mjs";
-import { geminiConfig, draftWithGemini, spentThisMonth } from "./gemini.mjs";
+import { geminiConfig, draftWithGemini, geminiUsage } from "./gemini.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -36,7 +36,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
   };
   const facets = () => { const f = { country: {}, region: {}, city: {}, industry: {}, size: {}, stage: {}, service: {} };
     for (const c of Object.values(db.companies)) { for (const k of ["country", "region", "city", "industry", "size", "stage"]) f[k][c[k]] = (f[k][c[k]] || 0) + 1; for (const s of c.scoring.services) f.service[s.service] = (f.service[s.service] || 0) + 1; } return f; };
-  const status = () => { const g = geminiConfig(env); return { mode: store.mode, companies: Object.keys(db.companies).length, gemini: { enabled: g.enabled, blockers: g.blockers, budgetUsd: g.budgetUsd, spentUsd: spentThisMonth(db, today()) },
+  const status = () => { const g = geminiConfig(env); return { mode: store.mode, companies: Object.keys(db.companies).length, gemini: { enabled: g.enabled, ...geminiUsage(db, g, today()) },
     stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
   const priority = () => Object.values(db.companies).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => isSellable(s.estado)))
     .sort((a, b) => b.scoring.score - a.scoring.score).slice(0, 25).map(c => ({ ...summary(c), action: nextAction(c) }));

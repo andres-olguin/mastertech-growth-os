@@ -40,7 +40,7 @@ const TABS=[["prio","Prioritarias"],["emp","Empresas"],["seg","Seguimiento"],["c
 const kindB=k=>h("span",{class:"b "+k},k);
 const scoreCell=c=>h("span",{class:"sc "+c.priority},c.score,h("span",{class:"mut small"}," "+c.confidence+"%"));
 let first=true;async function init(){S=await J("/api/status");if(first&&location.hash.length>1){sel=location.hash.slice(1)}first=false;$("#mode").textContent=S.mode==="real"?"DATOS REALES · cifrado":"sintético";$("#mode").className="pill "+(S.mode==="real"?"real":"");
- $("#gem").textContent="Gemini "+(S.gemini.enabled?"activo ($"+S.gemini.spentUsd.toFixed(4)+" / $"+S.gemini.budgetUsd+")":"desactivado");$("#gem").title=S.gemini.blockers.join("; ");
+ $("#gem").textContent=S.gemini.enabled?"Gemini "+S.gemini.modo+" · "+S.gemini.modelo+" · "+S.gemini.restantes.porDia+"/"+S.gemini.limites.porDia+" hoy":"Gemini desactivado";$("#gem").title=S.gemini.bloqueos.length?S.gemini.bloqueos.join("; "):"tokens hoy: "+S.gemini.tokensHoy.entrada+" entrada / "+S.gemini.tokensHoy.salida+" salida";
  $("#tabs").replaceChildren(...TABS.map(([k,l])=>h("button",{class:tab===k?"on":"",onclick:()=>{tab=k;sel=null;init()}},l)));render()}
 function render(){const v=$("#view");const split=!!sel;$("#main").className=split?"split":"";$("#side").hidden=!split;if(!split)$("#side").replaceChildren();({prio:vPrio,emp:vEmp,seg:vSeg,cob:vCob,imp:vImp})[tab](v);if(split)vDetail()}
 function row(c,extra){return h("tr",{class:"row"+(sel===c.id?" sel":""),onclick:e=>{if(e.target.type==="checkbox")return;sel=c.id;render()}},
@@ -63,7 +63,16 @@ function vImp(v){const ta=h("textarea",{rows:8,style:"width:100%",placeholder:"�
  const file=h("input",{type:"file",onchange:e=>{const f=e.target.files[0];if(f)f.text().then(t=>ta.value=t)}});
  v.replaceChildren(h("div",{class:"card"},h("h3",{},"Importar archivo obtenido de una fuente autorizada"),h("p",{class:"mut small"},"Modo "+S.mode+": solo se aceptan fuentes "+(S.mode==="real"?"reales (denue_inegi, ocds, osm, csv_manual)":"sintéticas")+". No se leen teléfonos ni correos. Ver docs/FUENTES.md."),
   h("div",{class:"row2"},ad,pais,lim),file,ta,h("div",{class:"row2"},h("button",{class:"pri",onclick:guard(async()=>{const r=await J("/api/import",{adapter:ad.value,text:ta.value,pais:pais.value,limit:lim.value||undefined});out.replaceChildren(h("div",{class:"msg"},`Filas ${r.rows} · nuevas ${r.added} · fusionadas ${r.merged} · duplicadas en archivo ${r.duplicatesInFile} · rechazadas ${r.rejected.length}`),...r.rejected.slice(0,10).map(x=>h("div",{class:"small mut"},`línea ${x.line}: ${x.reason}`)));await init()})},"Importar")),out),
-  h("div",{class:"card"},h("h3",{},"Catálogo y estado operativo (N04 v0.2 · EN_REVISIÓN)"),h("div",{},S.catalog.map(s=>h("span",{class:"b "+(s.estado==="ofertable"?"":"piloto")},s.code+" "+s.label+" · "+s.estado)))))}
+  h("div",{class:"card"},h("h3",{},"Catálogo y estado operativo (N04 v0.2 · EN_REVISIÓN)"),h("div",{},S.catalog.map(s=>h("span",{class:"b "+(s.estado==="ofertable"?"":"piloto")},s.code+" "+s.label+" · "+s.estado)))),
+  vGemini())}
+function vGemini(){const G=S.gemini;return h("div",{class:"card"},h("h3",{},"Gemini"),
+ h("div",{class:"small"},"Modo: "+G.modo+" · Modelo: "+G.modelo+" · "+(G.enabled?"activo":"desactivado")),
+ h("div",{class:"small"},"Solicitudes disponibles: "+G.restantes.porDia+" de "+G.limites.porDia+" hoy · "+G.restantes.porMinuto+" de "+G.limites.porMinuto+" por minuto · "+G.limites.porEjecucion+" por ejecución"),
+ h("div",{class:"small"},"Tokens hoy: "+G.tokensHoy.entrada+" entrada / "+G.tokensHoy.salida+" salida · mes: "+G.tokensMes.entrada+" / "+G.tokensMes.salida+" · llamadas hoy: "+G.llamadasHoy),
+ h("div",{class:"small"},G.modo==="de pago"?"Gasto del mes: $"+G.gastoUsd.toFixed(4)+" de $"+G.presupuestoUsd:"Nivel gratuito: presupuesto USD 0, sin facturación habilitada"),
+ G.pausaHasta?h("div",{class:"small",style:"color:var(--warn)"},"En pausa tras 429/503 hasta "+new Date(G.pausaHasta).toLocaleTimeString()):null,
+ G.bloqueos.length?h("div",{class:"small",style:"color:var(--warn)"},"Motivos de bloqueo: "+G.bloqueos.join("; ")):null,
+ G.modo==="gratuito"?h("div",{class:"mut small"},"En modo gratuito solo se envían atributos anonimizados (país, industria, tamaño y necesidades observables). Nunca el nombre, el dominio, la región, la ciudad ni notas; el nombre se inserta en local."):null)}
 const act=(fn)=>guard(async()=>{await fn();await detailReload()});
 let cur=null;async function detailReload(){cur=await J("/api/company/"+sel);vDetail(true)}
 async function vDetail(skip){if(!skip||!cur||cur.id!==sel)cur=await J("/api/company/"+sel);const c=cur;const side=$("#side");
@@ -88,6 +97,6 @@ async function vDetail(skip){if(!skip||!cur||cur.id!==sel)cur=await J("/api/comp
   h("div",{class:"card"},h("h3",{},"Etapa y seguimiento"),h("div",{class:"row2"},stageSel,inp("sn","nota"),h("button",{onclick:act(()=>J("/api/company/"+c.id+"/stage",{stage:g("st"),note:g("sn")}))},"Cambiar")),
    c.followups.map(f=>h("div",{class:"small"},(f.done?"✓ ":"• ")+f.date+" "+f.note)),h("div",{class:"row2"},inp("fd","","","date"),inp("fn","próxima acción"),h("button",{onclick:act(()=>J("/api/company/"+c.id+"/followup",{date:g("fd"),note:g("fn")}))},"Agendar"))),
   h("div",{class:"card"},h("h3",{},"Borrador comercial (no se envía nada)"),h("div",{class:"row2"},h("button",{class:"pri",onclick:guard(async()=>showDraft(await J("/api/company/"+c.id+"/draft",{})))},"Generar (plantilla)"),h("button",{disabled:!S.gemini.enabled,title:S.gemini.blockers.join("; "),onclick:guard(async()=>showDraft(await J("/api/company/"+c.id+"/draft",{gemini:true})))},"Generar con Gemini")),h("div",{id:"dr"})))}
-function showDraft(r){const d=$("#dr");if(!r.ok){d.replaceChildren(h("div",{class:"msg err"},r.reason));return}d.replaceChildren(h("div",{class:"small",style:"color:var(--warn)"},r.disclaimer),h("div",{class:"draft",id:"dtxt"},r.text),h("div",{class:"small mut"},"fuente: "+r.source+(r.fallbackReason?" ("+r.fallbackReason+")":"")),h("button",{onclick:()=>navigator.clipboard.writeText($("#dtxt").textContent).then(()=>flash("Copiado"))},"Copiar"))}
+function showDraft(r){const d=$("#dr");if(!r.ok){d.replaceChildren(h("div",{class:"msg err"},r.reason));return}d.replaceChildren(h("div",{class:"small",style:"color:var(--warn)"},r.disclaimer),h("div",{class:"draft",id:"dtxt"},r.text),h("div",{class:"small mut"},"fuente: "+r.source+(r.model?" · "+r.model+" ("+(r.tier==="free"?"gratuito":"de pago")+(r.tokens?", "+r.tokens.in+"→"+r.tokens.out+" tokens":"")+")":"")+(r.fallbackReason?" — "+r.fallbackReason:"")),h("button",{onclick:()=>navigator.clipboard.writeText($("#dtxt").textContent).then(()=>flash("Copiado"))},"Copiar"))}
 init();
 </script></body></html>
