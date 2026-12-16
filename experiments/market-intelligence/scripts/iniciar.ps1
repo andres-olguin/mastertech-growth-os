@@ -2,7 +2,10 @@
 # Uso:  powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 [-Sintetico] [-Puerto 4310] [-GeminiGratuito]
 #       ...\iniciar.ps1 -ConfigurarGemini     Guarda la API key cifrada (DPAPI, solo este usuario y equipo) fuera del repositorio.
 # Compatible con Windows PowerShell 5.1 y PowerShell 7.
-param([switch]$Sintetico, [int]$Puerto = 4310, [switch]$GeminiGratuito, [switch]$ConfigurarGemini, [switch]$ConCuentas)
+#       ...\iniciar.ps1 -Sintetico -ConCuentas -Puerto 4315 -Portal portal.mastertechg.com -AccessEquipo mastertech -AccessAud <AUD>
+#                                     Portal vía Cloudflare Tunnel + Access (ver docs/DESPLIEGUE.md). Solo datos sintéticos.
+param([switch]$Sintetico, [int]$Puerto = 4310, [switch]$GeminiGratuito, [switch]$ConfigurarGemini, [switch]$ConCuentas,
+      [string]$Portal = "", [string]$AccessEquipo = "", [string]$AccessAud = "")
 $ErrorActionPreference = "Stop"
 
 function Read-Secreto([string]$Mensaje) {
@@ -37,6 +40,11 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js no e
 
 $argumentos = @("cli.mjs", "serve", "--port", $Puerto)
 if ($ConCuentas) { if (-not $Sintetico) { throw "-ConCuentas requiere -Sintetico; nunca use datos reales en este laboratorio." }; $argumentos += "--team" }
+if ($Portal -or $AccessEquipo -or $AccessAud) {
+  if (-not $ConCuentas) { throw "-Portal requiere -Sintetico -ConCuentas." }
+  if (-not ($Portal -and $AccessEquipo -and $AccessAud)) { throw "-Portal necesita también -AccessEquipo y -AccessAud (ver docs/DESPLIEGUE.md)." }
+  $argumentos += @("--public-host", $Portal, "--access-team", $AccessEquipo, "--access-aud", $AccessAud)
+}
 $fraseLaPusoElScript = $false
 $geminiLoPusoElScript = $false
 if (-not $Sintetico) {
@@ -59,7 +67,7 @@ if ($GeminiGratuito) {
   Write-Host "Gemini en modo gratuito (presupuesto USD 0). Solo se enviarán atributos anonimizados."
 }
 
-$url = "http://127.0.0.1:$Puerto"
+$url = if ($Portal) { "https://$Portal" } else { "http://127.0.0.1:$Puerto" }
 if (Get-NetTCPConnection -LocalPort $Puerto -State Listen -ErrorAction SilentlyContinue) { throw "Puerto $Puerto ocupado. Cierre la instancia anterior o elija otro puerto." }
 Write-Host "Interfaz en $url  (Ctrl+C para cerrar)"
 # Abre el navegador unos segundos después, sin bloquear. ArgumentList: válido en 5.1 y en 7 ($using: no admite expresiones).

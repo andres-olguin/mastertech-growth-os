@@ -29,6 +29,8 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
   draft <id> [--gemini]            Borrador para revisión humana (no se envía)
   stage <id> <etapa> [--note t]    Etapas: ${STAGES.join(", ")}
   serve [--port 4310] [--team]     Interfaz local (solo 127.0.0.1); --team: demo independiente con cuentas
+        [--public-host portal.mastertechg.com --access-team EQUIPO --access-aud AUD]
+                                   Con --team: portal vía Cloudflare Tunnel; exige JWT válido de Cloudflare Access en cada solicitud
   webaudit [<id>] [--limit N]      Análisis web no intrusivo (1 petición/sitio, respeta robots.txt); "?" = inferencia
   contacto <id> --base "licitud" --canal <canal> [--decisor referido|entrante|contacto_directo_autorizado|canal_generico_publico]
   oportunidad <id> --servicio T01 [--monto N --moneda CLP] [--decision AAAA-MM-DD] [--cobro AAAA-MM-DD] | cobros
@@ -48,8 +50,16 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
      const teamStore=openStore({path:file});
      if(!existsSync(file)){const d=teamStore.load();importRows(d,parseCsv(readFileSync(new URL("./data/synthetic.csv",import.meta.url),"utf8")));teamStore.save(d)}
      const {createTeamAuth}=await import("./team-auth.mjs");const auth=createTeamAuth({file:accounts});
-     const {createApp}=await import("./server.mjs");const app=createApp({store:teamStore,auth});
-     const port=await app.listen(Number(opt.port||4310));out("Growth OS equipo (SOLO DEMO LOCAL): http://127.0.0.1:"+port+"/");
+     let access=null;const portal=opt["public-host"];
+     if(portal||opt["access-team"]||opt["access-aud"]){
+      const {createAccessVerifier,PUBLIC_HOST}=await import("./access.mjs");
+      if(typeof portal!=="string"||!PUBLIC_HOST.test(portal.toLowerCase()))throw Error("--public-host requiere un dominio, ej.: portal.mastertechg.com");
+      access={...createAccessVerifier({teamDomain:opt["access-team"],aud:opt["access-aud"]}),publicHost:portal.toLowerCase()};
+     }
+     const {createApp}=await import("./server.mjs");const app=createApp({store:teamStore,auth,access});
+     const port=await app.listen(Number(opt.port||4310));
+     if(access)out("Growth OS equipo publicado SOLO a través de Cloudflare Access: https://"+access.publicHost+"/  (equipo "+access.teamDomain+"; el túnel debe apuntar a http://localhost:"+port+")");
+     else out("Growth OS equipo (SOLO DEMO LOCAL): http://127.0.0.1:"+port+"/");
      if(auth.needsSetup)out("Código de inicialización CEO (válido en este proceso; no compartir): "+auth.bootstrapCode);
      const stop=()=>{app.close().finally(()=>{release();process.exit(0)})};process.once("SIGINT",stop);process.once("SIGTERM",stop);
      await new Promise(()=>{});

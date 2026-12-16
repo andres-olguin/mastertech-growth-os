@@ -33,8 +33,9 @@ const summary = c => ({ id: c.id, name: c.name, country: c.country, region: c.re
   score: c.scoring.score, priority: c.scoring.priority, confidence: c.scoring.confidence, services: c.scoring.services.map(s => s.service), doNotContact: c.doNotContact,
   next: c.followups.filter(f => !f.done).map(f => f.date).sort()[0] || "", payDate: c.opp?.payDate || "", webAudited: !!c.web });
 
-export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false, auth = null } = {}) {
+export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false, auth = null, access = null } = {}) {
   if(auth && store.mode !== "synthetic")throw Error("Cuentas de laboratorio: solo base sintética.");
+  if(access && (!auth || typeof access.verifyRequest !== "function" || !access.publicHost))throw Error("El modo portal requiere cuentas (--team), un dominio público y Cloudflare Access.");
   const db = store.load(); const token = randomBytes(24).toString("hex"); let port = 0; let chain = Promise.resolve();
   const html = readFileSync(join(here, "ui.html"), "utf8");
   const persist = () => store.save(db);
@@ -133,11 +134,18 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     }
     persist(); if(auth)auth.record(user,"company."+mm[2],id); return send(200,{ok:true,company:summaryFor(c,user)});
   }
-  const server = createServer((req, res) => {
-    const host = (req.headers.host || ""); const okHost = [`127.0.0.1:${port}`, `localhost:${port}`].includes(host);
+  const server = createServer(async (req, res) => {
+    const host = (req.headers.host || ""); const okHost = [`127.0.0.1:${port}`, `localhost:${port}`].includes(host) || (!!access && host === access.publicHost);
     if (!okHost) { res.writeHead(403); return res.end("host no permitido"); }
+    // Modo portal: TODA solicitud debe venir de Cloudflare Access con JWT válido, también la página y los recursos de marca.
+    if (access) { let who = null; try { who = await access.verifyRequest(req); } catch { who = null; }
+      if (!who) { res.writeHead(403, { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }); return res.end("Acceso solo a través de Cloudflare Access (" + access.publicHost + ")."); } }
     const url = new URL(req.url, `http://${host}`);
-    if(req.method!=="GET"&&req.headers.origin&&req.headers.origin!==`http://${host}`){res.writeHead(403,{"content-type":"application/json"});return res.end(JSON.stringify({error:"Origen no permitido."}))}
+    const origins = [`http://${host}`, ...(access ? [`https://${access.publicHost}`] : [])];
+    if(req.method!=="GET"&&req.headers.origin&&!origins.includes(req.headers.origin)){res.writeHead(403,{"content-type":"application/json"});return res.end(JSON.stringify({error:"Origen no permitido."}))}
+    if (access) { const set = res.setHeader.bind(res), wh = res.writeHead.bind(res); const secure = v => [].concat(v).map(c => /;\s*Secure/i.test(c) ? c : c + "; Secure");
+      res.writeHead = (code, ...rest) => { const h = rest.find(x => x && typeof x === "object"); if (h) for (const k of Object.keys(h)) if (k.toLowerCase() === "set-cookie") h[k] = secure(h[k]); return wh(code, ...rest); };
+      res.setHeader = (k, v) => set(k, String(k).toLowerCase() === "set-cookie" ? secure(v) : v); }
     if (req.method !== "GET" && req.headers["x-mi-token"] !== token) { res.writeHead(403, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "token inválido" })); }
     chain = chain.then(() => route(req, res, url)).catch(e => { if (!res.headersSent) res.writeHead(e.statusCode || (e instanceof SyntaxError ? 400 : 422), { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); });
   });
