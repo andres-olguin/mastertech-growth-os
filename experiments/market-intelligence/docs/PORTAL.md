@@ -28,3 +28,28 @@ Recursos oficiales de `andres-olguin/mastertech-website` (rama main): `images/br
 - Panel resumen basado en API (no KPIs inventados); filtros/listado/seguimientos/cobros/importación conservados. Marca, favicon, assets y manifest servidos por whitelist.
 - Pruebas: suite Node y prueba de integración de script DOM mínimo con servidor HTTP + Gemini simulado. Chromium no ejecutable en entorno; QA de navegador y dispositivos físicos **pendiente**. No se realizó generación real con la clave de Dirección ni se verificaron cargos.
 - Siguiente paso de Dirección: actualizar rama sin merges, ejecutar tests, iniciar `-GeminiGratuito -Sintetico`, abrir Transportes Demo, generar un solo borrador, observar fuente/tokens/cuota. Si se confirma, registrar resultado en PR. No contactar empresa real.
+
+## P0.1 — laboratorio local de cuentas y experiencia por rol (16-12-2026)
+Entrega incremental sobre PR #12. No migrar ni publicar el backend histórico (`apps/api`) sin autenticar y verificar sus rutas y automatizaciones; este laboratorio está limitado al servidor experimental local.
+
+| Rol | Identidad prevista (no creada automáticamente) | Permisos implementados en demo |
+|---|---|---|
+| CEO / Dirección general | Andrés | Portafolio, registro, edición, asignación, importación/exportación, finanzas, cierres, Gemini, invitaciones, desactivación, auditoría y configuración |
+| COO / Operaciones | Isaac | Portafolio, registro, edición comercial sin cambiar montos/moneda/fecha de cobro ni cerrar venta, asignación, importación; cobros de consulta |
+| RR. HH. | Rafael | Directorio de cuentas y su estado; sin cartera comercial, importación, configuración o auditoría |
+| Comercial | Cada vendedor autorizado | Registro de prospecto propio, edición comercial permitida y seguimiento de su cartera asignada; sin información financiera, exportación, IA o administración de cuentas |
+| Lector | Invitados autorizados | Lectura de cartera demo sin campos financieros; sin modificaciones, exportación o administración |
+
+La API controla estos permisos en cada solicitud y scope por propietario, no solo el menú. El registro por usuario rechaza duplicados sin modificar al propietario previo. La asignación se reserva a CEO y COO. La auditoría local registra actor, fecha, acción y objetivo (no contiene contraseñas o códigos). No es un registro inmutable ni de cumplimiento. Las responsabilidades, participación económica y permisos de personas concretas requieren definición final de Dirección; no se generan comisiones.
+
+### Arranque y seguridad
+- `iniciar.ps1 -Sintetico -ConCuentas -Puerto 4315` desde la raíz o `node cli.mjs serve --team --port 4315` desde el experimento. Alternativamente habilitar Gemini gratuito con la confirmación habitual. No requiere cambios en la clave guardada.
+- Bootstrap CEO mediante código aleatorio del proceso, una sola vez. El CEO puede invitar a otros roles con código aleatorio de uso único, vigencia 24 h, revocable. No hay invitación por correo ni contraseña impuesta.
+- Contraseñas con scrypt + sal aleatoria; invitaciones almacenadas como digest; cookie local HttpOnly/SameSite Strict y sesión en memoria de 8 h, invalidadas al reiniciar/desactivar. Límite global de intentos de autenticación. No usar contraseñas reales/reutilizadas en el laboratorio. No dispone de MFA, recuperación de contraseñas o proveedor externo. No se garantiza seguridad de producción.
+- `team-demo.json` y `team-accounts.json` se separan de las otras bases y viven fuera de Git en el directorio privado configurado para el modo real. Se restringe la escritura a instancias concurrentes con `team-demo.lock`. No introducir información empresarial real, ni reenviar códigos a usuarios remotos. Son archivos locales de demostración, no una base cifrada de producción. No se abre LAN ni Internet.
+- La vista usa navegación lateral, saludo y tareas del día, resumen basado en datos, tabla con etiquetas legibles y score/confianza separados, barra de selección, ficha lateral, búsqueda Ctrl+K, tablero por etapas (sin drag-and-drop), menú móvil y configuración técnica exclusiva para CEO en modo equipo; los botones de próxima acción llevan al formulario correspondiente, no ejecutan comunicaciones. No hay variaciones históricas/minigráficos ficticios.
+
+### Validación y siguientes pasos
+- 84/84 pruebas Node v24.24.0; test de integración HTTP del ciclo de cuentas, roles, ámbito del comercial, campos financieros, revocación/sesión, rechazo de modo real y colisión de puerto; ejecución del script UI contra API real usando DOM mínimo. No se ejecutó PowerShell, navegador real/móvil ni Gemini real en esta entrega.
+- Antes de acceso remoto: elegir identidad gestionada con invitaciones por email, MFA y recuperación; migrar a PostgreSQL con aislamiento de organizaciones y filas, auditoría durable, HTTPS/cookies Secure, backups/restauración, límites por usuario, pruebas multi-tenant y revisión de seguridad; entorno staging separado y aprobación CEO. MasterTech, Gran Royal y Resonance tendrán organizaciones independientes. No desplegar el laboratorio.
+- Después: cotizaciones con plazo de 2 días y aprobación CEO de precio, flujo documental, onboarding/NDA, atribución y porcentajes, moneda y FX fechado, historial por empresa, filtros guardados, importación con vista previa, cola/caché IA y cuotas por rol, experiencia PWA instalada y móvil nativa según necesidad. Estas funciones no están implementadas por esta entrega.

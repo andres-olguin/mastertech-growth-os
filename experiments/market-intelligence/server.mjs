@@ -14,6 +14,7 @@ import { exportCsv, exportJson } from "./export.mjs";
 import { templateDraft } from "./drafts.mjs";
 import { geminiConfig, draftWithGemini, geminiUsage } from "./gemini.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
+import { has, maySee, permissions, ROLE_NAMES } from "./team-auth.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Only allow these public, static brand assets, never arbitrary file paths.
@@ -32,24 +33,36 @@ const summary = c => ({ id: c.id, name: c.name, country: c.country, region: c.re
   score: c.scoring.score, priority: c.scoring.priority, confidence: c.scoring.confidence, services: c.scoring.services.map(s => s.service), doNotContact: c.doNotContact,
   next: c.followups.filter(f => !f.done).map(f => f.date).sort()[0] || "", payDate: c.opp?.payDate || "", webAudited: !!c.web });
 
-export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false } = {}) {
+export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false, auth = null } = {}) {
+  if(auth && store.mode !== "synthetic")throw Error("Cuentas de laboratorio: solo base sintética.");
   const db = store.load(); const token = randomBytes(24).toString("hex"); let port = 0; let chain = Promise.resolve();
   const html = readFileSync(join(here, "ui.html"), "utf8");
   const persist = () => store.save(db);
   const today = () => now().toISOString().slice(0, 10);
-  const filter = q => {
-    let l = Object.values(db.companies).filter(c => (!q.get("country") || c.country === q.get("country")) && (!q.get("region") || c.region === q.get("region")) && (!q.get("city") || c.city === q.get("city")) &&
+  const allowed = (user,p) => !auth || has(user,p);
+  const requirePermission = (user,p) => { if(!allowed(user,p))throw Object.assign(Error("Permiso insuficiente."),{statusCode:403}); };
+  const scoped = user => Object.values(db.companies).filter(c=>!auth||maySee(user,c));
+  const scopeDb = user => ({...db,companies:Object.fromEntries(scoped(user).map(c=>[c.id,c]))});
+  const summaryFor = (c,user) => {const result=summary(c);if(!allowed(user,"finance"))delete result.payDate;if(auth&&allowed(user,"assign"))result.ownerId=c.ownerId||null;return result};
+  const detailFor=(c,user)=>{if(!auth||allowed(user,"finance"))return c;
+    const {opp,contactBasis,contactChannel,decisorAccess,followups,sources,social,registeredBy,ownerId,...rest}=c;
+    return {...rest,opp:{service:opp?.service||"",decisionDate:opp?.decisionDate||""},followups:allowed(user,"edit")?followups:[],contactBasis:allowed(user,"edit")?contactBasis:"",contactChannel:allowed(user,"edit")?contactChannel:"",decisorAccess:allowed(user,"edit")?decisorAccess:"sin_dato"};
+  };
+  const getCompany=(id,user)=>{try{return db.companies[resolveId(scopeDb(user),id)]}catch(e){if(!auth)throw e;throw Object.assign(Error("Empresa no disponible."),{statusCode:404})}};
+  const filter = (q,user) => {
+    let l = scoped(user).filter(c => (!q.get("country") || c.country === q.get("country")) && (!q.get("region") || c.region === q.get("region")) && (!q.get("city") || c.city === q.get("city")) &&
       (!q.get("industry") || c.industry === q.get("industry")) && (!q.get("size") || c.size === q.get("size")) && (!q.get("stage") || c.stage === q.get("stage")) &&
       (!q.get("service") || c.scoring.services.some(s => s.service === q.get("service"))) && c.scoring.score >= Number(q.get("min") || 0));
     const t = (q.get("q") || "").toLowerCase().trim(); if (t) l = l.filter(c => [c.name, c.domain, c.city, c.region].join(" ").toLowerCase().includes(t));
     return l.sort((a, b) => b.scoring.score - a.scoring.score || a.name.localeCompare(b.name));
   };
-  const facets = () => { const f = { country: {}, region: {}, city: {}, industry: {}, size: {}, stage: {}, service: {} };
-    for (const c of Object.values(db.companies)) { for (const k of ["country", "region", "city", "industry", "size", "stage"]) f[k][c[k]] = (f[k][c[k]] || 0) + 1; for (const s of c.scoring.services) f.service[s.service] = (f.service[s.service] || 0) + 1; } return f; };
-  const status = () => { const g = geminiConfig(env); return { mode: store.mode, companies: Object.keys(db.companies).length, gemini: { enabled: g.enabled, ...geminiUsage(db, g, today()) },
-    stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
-  const priority = () => Object.values(db.companies).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => isSellable(s.estado)))
-    .sort((a, b) => b.scoring.score - a.scoring.score).slice(0, 25).map(c => ({ ...summary(c), action: nextAction(c) }));
+  const facets = user => { const f = { country: {}, region: {}, city: {}, industry: {}, size: {}, stage: {}, service: {} };
+    for (const c of scoped(user)) { for (const k of ["country", "region", "city", "industry", "size", "stage"]) f[k][c[k]] = (f[k][c[k]] || 0) + 1; for (const s of c.scoring.services) f.service[s.service] = (f.service[s.service] || 0) + 1; } return f; };
+  const status = user => { const g = geminiConfig(env),usage=geminiUsage(db,g,today()); return { mode: store.mode, companies: scoped(user).length, user:auth?user:null, teamMode:!!auth, permissions:auth?permissions(user.role):permissions("ceo"), today:today(), gemini: allowed(user,"settings") ? { enabled: g.enabled, ...usage } : { enabled:false, available:g.enabled && !usage.pausaHasta && usage.restantes.porDia>0 },
+
+    stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, division:s.division, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
+  const priority = user => scoped(user).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => isSellable(s.estado)))
+    .sort((a, b) => b.scoring.score - a.scoring.score).slice(0, 25).map(c => ({ ...summaryFor(c,user), action: nextAction(c) }));
   const nextAction = c => !c.web && c.domain ? "Analizar sitio web" : !c.contactBasis ? "Registrar base de licitud y canal" : c.decisorAccess === "sin_dato" ? "Identificar acceso al decisor" :
     !c.opp?.service ? "Definir prestación a ofrecer" : c.stage === "calificado" || c.stage === "nuevo" ? "Generar y revisar borrador" : c.followups.some(f => !f.done) ? "Cumplir seguimiento" : "Agendar próximo seguimiento";
 
@@ -66,40 +79,68 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
       res.writeHead(200, {"content-type": BRAND.get(name), "cache-control": "public, max-age=86400", "x-content-type-options": "nosniff"});
       return res.end(asset);
     }
-    if (m === "GET" && p === "/api/status") return send(200, status());
-    if (m === "GET" && p === "/api/companies") return send(200, { items: filter(q).map(summary), facets: facets() });
-    if (m === "GET" && p === "/api/priority") return send(200, priority());
-    if (m === "GET" && p === "/api/followups") return send(200, dueFollowups(db, q.get("due") || "9999-12-31"));
-    if (m === "GET" && p === "/api/cobros") return send(200, payForecast(db));
+    const user=auth?.current(req)||null;
+    if(m==="GET"&&p==="/api/session")return send(200,{teamMode:!!auth,needsSetup:!!auth?.needsSetup,user});
+    const authRoute=m==="POST"&&["/api/auth/setup","/api/auth/login","/api/auth/claim","/api/auth/logout"].includes(p);
+    if(authRoute){
+      if(!auth)return send(404,{error:"Cuentas desactivadas."});
+      if(p.endsWith("/logout")){if(user)auth.record(user,"session.logout","");return send(200,{ok:true},"application/json",{"set-cookie":auth.logout(req)})}
+      let text="";for await(const ch of req){text+=ch;if(text.length>8192)return send(413,{error:"Solicitud demasiado grande."})}
+      const input=JSON.parse(text||"{}");const r=p.endsWith("/setup")?auth.setup(input):p.endsWith("/claim")?auth.claim(input):auth.login(input);return send(200,{user:r.user},"application/json",{"set-cookie":r.cookie});
+    }
+    if(auth&&!user)return send(401,{error:"Inicie sesión."});
+    if(m==="GET"&&p==="/api/team"){if(!auth)return send(404,{error:"Cuentas desactivadas."});if(!has(user,"team")&&!has(user,"directory")&&!has(user,"assign"))return send(403,{error:"Permiso insuficiente."});return send(200,{users:auth.list(),roles:ROLE_NAMES,...(has(user,"team")?{invites:auth.invites()}: {})})}
+    if(m==="GET"&&p==="/api/audit"){requirePermission(user,"audit");return auth?send(200,auth.audit()):send(404,{error:"Cuentas desactivadas."})}
+    if (m === "GET" && p === "/api/status") return send(200, status(user));
+    if (m === "GET" && p === "/api/companies") {requirePermission(user,"portfolio");return send(200,{items:filter(q,user).map(c=>summaryFor(c,user)),facets:facets(user)})}
+    if (m === "GET" && p === "/api/priority"){requirePermission(user,"portfolio");return send(200,priority(user))}
+    if (m === "GET" && p === "/api/followups"){requirePermission(user,"edit");return send(200,dueFollowups(scopeDb(user),q.get("due")||"9999-12-31"))}
+    if (m === "GET" && p === "/api/cobros"){requirePermission(user,"finance");return send(200,payForecast(scopeDb(user)))}
     let mm;
-    if (m === "GET" && (mm = p.match(/^\/api\/company\/([\w-]+)$/))) { const c = db.companies[resolveId(db, mm[1])]; return send(200, c); }
-    if (m === "GET" && p === "/api/export") { const ids = q.get("ids") ? q.get("ids").split(",").map(s => resolveId(db, s)) : undefined; const list = ids ? select(db, { ids }) : filter(q).filter(c => !c.doNotContact);
+    if (m === "GET" && (mm = p.match(/^\/api\/company\/([\w-]+)$/))) { requirePermission(user,"portfolio");const c=getCompany(mm[1],user);return send(200,detailFor(c,user)); }
+    if (m === "GET" && p === "/api/export") { requirePermission(user,"export");const ids = q.get("ids") ? q.get("ids").split(",").map(s => resolveId(db, s)) : undefined; const list = ids ? select(db, { ids }) : filter(q,user).filter(c => !c.doNotContact);
       const json = q.get("format") === "json"; return send(200, json ? exportJson(list) : exportCsv(list), json ? "application/json" : "text/csv", { "content-disposition": `attachment; filename="oportunidades-${today()}.${json ? "json" : "csv"}"` }); }
     if (m !== "POST") return send(404, { error: "no encontrado" });
     let body = ""; for await (const ch of req) { body += ch; if (body.length > MAX_BODY) return send(413, { error: "cuerpo demasiado grande" }); }
     const b = body ? JSON.parse(body) : {};
-    if (p === "/api/import") { const text = String(b.text || ""); const ad = b.adapter || "csv"; if (!(ad in ADAPTERS)) return send(400, { error: "adaptador desconocido" });
-      const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: b.pais || "", map: b.map, source: b.source }); const r = importRows(db, rows, { now: now(), limit: b.limit && Number(b.limit) }); persist(); return send(200, r); }
-    if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit)$/))) return send(404, { error: "no encontrado" });
-    const id = resolveId(db, mm[1]); const c = db.companies[id];
+    if(p==="/api/team/invite"||p==="/api/team/deactivate"||p==="/api/team/revoke-invite"){
+      if(!auth)return send(404,{error:"Cuentas desactivadas."});requirePermission(user,"team");if(p.endsWith("/invite"))return send(201,auth.invite(user,b.role));if(p.endsWith("/deactivate"))return send(200,auth.deactivate(user,b.id));auth.revokeInvite(user,b.id);return send(200,{ok:true});
+    }
+    if(p==="/api/register"){
+      if(!auth)return send(404,{error:"Use importar en modo local."});requirePermission(user,"register");
+      const clean={};for(const k of ["nombre","sitio_web","pais","region","ciudad","industria","empleados","necesidades"]){if(typeof b[k]!=="string"&&typeof b[k]!=="number"&&b[k]!==undefined)return send(400,{error:"Campo inválido."});clean[k]=String(b[k]??"").slice(0,250)}
+      clean.fuente="sintetico";const candidate=structuredClone(db);const r=importRows(candidate,[clean],{now:now()});
+      if(r.added!==1||r.rejected.length)return send(409,{error:"No se pudo registrar: datos insuficientes o empresa duplicada."});
+      const c=Object.values(candidate.companies).find(c=>!Object.hasOwn(db.companies,c.id));c.ownerId=user.id;c.registeredBy=user.id;db.companies=candidate.companies;db.events=candidate.events;persist();auth.record(user,"company.register",c.id);return send(201,summaryFor(c,user));
+    }
+    if (p === "/api/import") {requirePermission(user,"import"); const text = String(b.text || ""); const ad = b.adapter || "csv"; if (!(ad in ADAPTERS)) return send(400, { error: "adaptador desconocido" });
+      const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: b.pais || "", map: b.map, source: b.source }); const r = importRows(db, rows, { now: now(), limit: b.limit && Number(b.limit) }); persist(); if(auth)auth.record(user,"company.import",String(r.added)); return send(200, r); }
+    if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit|assign)$/))) return send(404, { error: "no encontrado" });
+    requirePermission(user,"portfolio");const c=getCompany(mm[1],user),id=c.id;
+    if(mm[2]==="assign"){if(!auth)return send(404,{error:"Cuentas desactivadas."});requirePermission(user,"assign");const assignee=auth.list().find(u=>u.id===b.ownerId&&u.active&&["coo","seller","ceo"].includes(u.role));if(b.ownerId&&!assignee)return send(400,{error:"Responsable inválido."});c.ownerId=assignee?.id||null;persist();auth.record(user,"company.assign",id);return send(200,{ok:true,company:summaryFor(c,user)})}
+    requirePermission(user,"edit");
+    if(mm[2]==="stage"&&["ganado","perdido"].includes(b.stage))requirePermission(user,"close");
+    if(mm[2]==="opportunity"&&!allowed(user,"price")&&["amount","currency","payDate"].some(k=>Object.hasOwn(b,k)))return send(403,{error:"Solo Dirección puede fijar datos financieros."});
+    if(mm[2]==="draft"&&b.gemini)requirePermission(user,"ai");
     switch (mm[2]) {
       case "stage": setStage(db, id, b.stage, b.note || "", now()); break;
       case "contact": setContact(db, id, { basis: b.basis, channel: b.channel || undefined, decisorAccess: b.decisorAccess || undefined }); break;
       case "opportunity": setOpportunity(db, id, { service: b.service, amount: b.amount, currency: b.currency, decisionDate: b.decisionDate, payDate: b.payDate }); break;
       case "followup": addFollowup(db, id, b.date, b.note || ""); break;
       case "followup-done": completeFollowup(db, id, b.date); break;
-      case "audit": { if (!c.domain) throw new Error("la empresa no tiene dominio"); const a = await auditSite(c.domain, { industry: c.industry, now: now(), fetchImpl, allowLocal: allowLocalAudit }); applyAudit(c, a); rescore(c, { targetCountries: ["CL", "MX"], extendedCountries: ["ES"], idealSizes: ["pequena", "mediana"], today: today() }); persist(); return send(200, { skipped: a.skipped || null, reachable: a.reachable ?? null, needs: a.needs }); }
-      case "draft": { const r = b.gemini ? await draftWithGemini(c, { cfg: geminiConfig(env), db, today: today(), fetchImpl }) : templateDraft(c); if (r.ok && ["nuevo", "calificado"].includes(c.stage)) setStage(db, id, "borrador_listo", "borrador generado", now()); persist(); return send(200, r); }
+      case "audit": { if (!c.domain) throw new Error("la empresa no tiene dominio"); const a = await auditSite(c.domain, { industry: c.industry, now: now(), fetchImpl, allowLocal: allowLocalAudit }); applyAudit(c, a); rescore(c, { targetCountries: ["CL", "MX"], extendedCountries: ["ES"], idealSizes: ["pequena", "mediana"], today: today() }); persist(); if(auth)auth.record(user,"company.audit",id); return send(200, { skipped: a.skipped || null, reachable: a.reachable ?? null, needs: a.needs }); }
+      case "draft": { const r = b.gemini ? await draftWithGemini(c, { cfg: geminiConfig(env), db, today: today(), fetchImpl }) : templateDraft(c); if (r.ok && ["nuevo", "calificado"].includes(c.stage)) setStage(db, id, "borrador_listo", "borrador generado", now()); persist(); if(auth)auth.record(user,"company.draft",id); return send(200, r); }
     }
-    persist(); return send(200, { ok: true, company: summary(c) });
+    persist(); if(auth)auth.record(user,"company."+mm[2],id); return send(200,{ok:true,company:summaryFor(c,user)});
   }
   const server = createServer((req, res) => {
     const host = (req.headers.host || ""); const okHost = [`127.0.0.1:${port}`, `localhost:${port}`].includes(host);
     if (!okHost) { res.writeHead(403); return res.end("host no permitido"); }
     const url = new URL(req.url, `http://${host}`);
+    if(req.method!=="GET"&&req.headers.origin&&req.headers.origin!==`http://${host}`){res.writeHead(403,{"content-type":"application/json"});return res.end(JSON.stringify({error:"Origen no permitido."}))}
     if (req.method !== "GET" && req.headers["x-mi-token"] !== token) { res.writeHead(403, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "token inválido" })); }
-    chain = chain.then(() => route(req, res, url)).catch(e => { if (!res.headersSent) res.writeHead(e instanceof SyntaxError ? 400 : 422, { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); });
+    chain = chain.then(() => route(req, res, url)).catch(e => { if (!res.headersSent) res.writeHead(e.statusCode || (e instanceof SyntaxError ? 400 : 422), { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); });
   });
-  return { server, db, token, listen: (p = 0) => new Promise(r => server.listen(p, "127.0.0.1", () => { port = server.address().port; r(port); })), close: () => new Promise(r => server.close(r)) };
+  return { server, db, token, listen: (p = 0) => new Promise((r,reject) => { const fail=e=>reject(e);server.once("error",fail);server.listen(p,"127.0.0.1",()=>{server.removeListener("error",fail);port=server.address().port;r(port)}) }), close: () => new Promise(r => server.close(r)) };
 }
 

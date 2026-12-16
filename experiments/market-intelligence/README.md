@@ -10,10 +10,21 @@ La primera interfaz de portal conserva el servidor local, con resumen, marca ofi
 ## Inicio rápido
 ```bash
 cd experiments/market-intelligence
-npm test                                   # 80 pruebas
+npm test                                   # 84 pruebas
 node cli.mjs import data/synthetic.csv     # demo sintética
 node cli.mjs serve                         # interfaz en http://127.0.0.1:4310/
 ```
+
+### Laboratorio de cuentas (solo datos sintéticos y local)
+Desde la raíz del repositorio en PowerShell:
+```powershell
+powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -Sintetico -ConCuentas -Puerto 4315
+# Opcional: agregar -GeminiGratuito si ya guardó la clave y verificó que no hay facturación.
+```
+Alternativa desde este directorio: `node cli.mjs serve --team --port 4315`.
+Copie el código de inicialización que muestra la terminal (no lo comparta) y cree su cuenta CEO en el portal. Desde Equipo genere invitaciones individuales de un solo uso por rol. La contraseña la elige cada usuario al activar su cuenta. Los usuarios no pueden acceder desde otros equipos: **no exponer este servicio a ninguna red**. La sesión se cierra al reiniciar el proceso; las cuentas y la base demo persisten fuera de Git. Cierre con Ctrl+C. Si quedó un bloqueo tras un cierre forzado, verifique primero el PID registrado en `team-demo.lock` y solo quite el bloqueo si ese proceso ya no existe.
+
+Ver [roles, seguridad, límites y handoff](docs/PORTAL.md). Suite local 16/12/2026: **84/84** con Node v24.24.0, incluyendo integración HTTP de permisos y flujo de cuentas en DOM mínimo. Sin prueba visual en navegador, sin ejecución de PowerShell en este entorno y sin llamadas reales a Gemini.
 
 ### Datos reales (modo `--real`)
 ```powershell

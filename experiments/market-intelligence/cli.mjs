@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Herramienta local de inteligencia comercial. Sin envíos, sin red salvo Gemini opcional y explícito (--gemini).
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync, existsSync, openSync, closeSync, unlinkSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openStore, assertExportOutsideGit } from "./storage.mjs";
+import { openStore, assertExportOutsideGit, defaultRealPath } from "./storage.mjs";
 import { parseCsv } from "./csv.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
 import { importRows, rescore, setContact, setOpportunity, payForecast, resolveId, setStage, addFollowup, completeFollowup, dueFollowups, select, STAGES } from "./store.mjs";
@@ -27,7 +28,7 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
   export --out archivo.csv|.json [--ids a,b] [--min-score N] [--top N]
   draft <id> [--gemini]            Borrador para revisión humana (no se envía)
   stage <id> <etapa> [--note t]    Etapas: ${STAGES.join(", ")}
-  serve [--port 4310]              Interfaz local (solo 127.0.0.1)
+  serve [--port 4310] [--team]     Interfaz local (solo 127.0.0.1); --team: demo independiente con cuentas
   webaudit [<id>] [--limit N]      Análisis web no intrusivo (1 petición/sitio, respeta robots.txt); "?" = inferencia
   contacto <id> --base "licitud" --canal <canal> [--decisor referido|entrante|contacto_directo_autorizado|canal_generico_publico]
   oportunidad <id> --servicio T01 [--monto N --moneda CLP] [--decision AAAA-MM-DD] [--cobro AAAA-MM-DD] | cobros
@@ -36,6 +37,25 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
 
 export async function main(argv, { out = console.log, now = new Date() } = {}) {
   const { pos, opt } = parseArgs(argv); const cmd = pos[0];
+  if(opt.team){
+    if(cmd!=="serve"||opt.real||opt.db)throw Error("--team es exclusivo de serve sintético con base privada independiente.");
+    const home=dirname(defaultRealPath());const file=join(home,"team-demo.json"),accounts=join(home,"team-accounts.json"),lock=join(home,"team-demo.lock");
+    assertExportOutsideGit(file);mkdirSync(home,{recursive:true});
+    let fd;try{fd=openSync(lock,"wx",0o600)}catch{throw Error("Ya existe un bloqueo de Growth OS equipo. Cierre la instancia anterior; no elimine el bloqueo sin verificar el PID.")} 
+    writeFileSync(fd,String(process.pid));closeSync(fd);
+    let released=false;const release=()=>{if(released)return;released=true;try{unlinkSync(lock)}catch{}};process.once("exit",release);
+    try{
+     const teamStore=openStore({path:file});
+     if(!existsSync(file)){const d=teamStore.load();importRows(d,parseCsv(readFileSync(new URL("./data/synthetic.csv",import.meta.url),"utf8")));teamStore.save(d)}
+     const {createTeamAuth}=await import("./team-auth.mjs");const auth=createTeamAuth({file:accounts});
+     const {createApp}=await import("./server.mjs");const app=createApp({store:teamStore,auth});
+     const port=await app.listen(Number(opt.port||4310));out("Growth OS equipo (SOLO DEMO LOCAL): http://127.0.0.1:"+port+"/");
+     if(auth.needsSetup)out("Código de inicialización CEO (válido en este proceso; no compartir): "+auth.bootstrapCode);
+     const stop=()=>{app.close().finally(()=>{release();process.exit(0)})};process.once("SIGINT",stop);process.once("SIGTERM",stop);
+     await new Promise(()=>{});
+    }catch(e){release();throw e}
+    return;
+  }
   const store = openStore({ real: !!opt.real, path: opt.db, env: process.env });
   const db = store.load(); let dirty = true;
   const id = () => resolveId(db, pos[1]);
@@ -88,3 +108,4 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
   if (dirty) store.save(db);
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main(process.argv.slice(2)).catch(e => { console.error("Error: " + e.message); process.exit(1); });
+

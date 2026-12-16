@@ -2,7 +2,7 @@
 # Uso:  powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 [-Sintetico] [-Puerto 4310] [-GeminiGratuito]
 #       ...\iniciar.ps1 -ConfigurarGemini     Guarda la API key cifrada (DPAPI, solo este usuario y equipo) fuera del repositorio.
 # Compatible con Windows PowerShell 5.1 y PowerShell 7.
-param([switch]$Sintetico, [int]$Puerto = 4310, [switch]$GeminiGratuito, [switch]$ConfigurarGemini)
+param([switch]$Sintetico, [int]$Puerto = 4310, [switch]$GeminiGratuito, [switch]$ConfigurarGemini, [switch]$ConCuentas)
 $ErrorActionPreference = "Stop"
 
 function Read-Secreto([string]$Mensaje) {
@@ -36,6 +36,7 @@ $mi = Split-Path -Parent $PSScriptRoot
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js no está instalado (se requiere v20 o superior)." }
 
 $argumentos = @("cli.mjs", "serve", "--port", $Puerto)
+if ($ConCuentas) { if (-not $Sintetico) { throw "-ConCuentas requiere -Sintetico; nunca use datos reales en este laboratorio." }; $argumentos += "--team" }
 $fraseLaPusoElScript = $false
 $geminiLoPusoElScript = $false
 if (-not $Sintetico) {
@@ -59,6 +60,7 @@ if ($GeminiGratuito) {
 }
 
 $url = "http://127.0.0.1:$Puerto"
+if (Get-NetTCPConnection -LocalPort $Puerto -State Listen -ErrorAction SilentlyContinue) { throw "Puerto $Puerto ocupado. Cierre la instancia anterior o elija otro puerto." }
 Write-Host "Interfaz en $url  (Ctrl+C para cerrar)"
 # Abre el navegador unos segundos después, sin bloquear. ArgumentList: válido en 5.1 y en 7 ($using: no admite expresiones).
 try { Start-Job -ScriptBlock { param($u) Start-Sleep -Seconds 2; Start-Process $u } -ArgumentList $url | Out-Null }
@@ -72,3 +74,4 @@ finally {
   if ($geminiLoPusoElScript) { Remove-Item Env:GEMINI_API_KEY, Env:GEMINI_ENABLED, Env:GEMINI_TIER, Env:GEMINI_NO_BILLING_CONFIRMED -ErrorAction SilentlyContinue }
   Get-Job | Where-Object { $_.Command -like "*Start-Process*" } | Remove-Job -Force -ErrorAction SilentlyContinue
 }
+
