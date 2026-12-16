@@ -144,6 +144,29 @@ th{white-space:nowrap}td{overflow-wrap:normal}
  .loc{max-width:none;white-space:normal}
  #msg{top:12px}
 }
+
+/* Etapas: pastilla con punto de color (sin forma de círculo) */
+.stage{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px 3px 8px;font-size:12px;font-weight:600;line-height:1.45;white-space:nowrap;background:#17263f;color:#c9d6eb;border:1px solid #2a3c5c}
+.stage::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;flex:none}
+.stage.nuevo{color:#b9c6da}.stage.calificado{color:#6fd8f7;background:#0f2f45;border-color:#1f5470}.stage.borrador_listo,.stage.diagnostico{color:#aab6ff;background:#1b2350;border-color:#343f86}
+.stage.contactado{color:#8fbaff;background:#152a4d;border-color:#2b4c80}.stage.respondio{color:#f3cf74;background:#3a3016;border-color:#6a5726}.stage.propuesta{color:#cfa6ff;background:#2c1d4a;border-color:#4f3683}
+.stage.ganado{color:#7ef0bd;background:#103b30;border-color:#21684f}.stage.perdido,.stage.no_contactar{color:#ffa3a3;background:#3a1b22;border-color:#6b2f3a}
+/* Alianzas */
+.task-kind.tk-ally{background:#2c1d4a;color:#d9bdff}
+.allies{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px;margin:4px 0 26px}
+.ally{background:#0a1838;border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}.ally.off{opacity:.6}
+.ally-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.ally h3{margin:0 0 2px;font-size:17px}.ally-focus{margin:0;font-size:14px}
+.ally dl{margin:0;display:grid;gap:2px 0;font-size:13px}.ally dt{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px;margin-top:4px}.ally dd{margin:0}
+.svc{display:flex;flex-wrap:wrap;gap:6px}.rules{font-size:13px;background:#2a2412;border:1px solid #5a4a1f;color:#f6deA0;border-radius:10px;padding:8px 10px}
+.todo{font-size:12.5px;background:#16243f;border:1px dashed #3d5a86;color:#b9d3f5;border-radius:10px;padding:7px 10px}
+.ally-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:auto;padding-top:6px;border-top:1px solid var(--line)}
+.agr{font-size:11.5px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap;background:#25324a;color:#c3cfe3}
+.agr.conversacion{background:#152a4d;color:#8fbaff}.agr.acuerdo_verbal{background:#3a3016;color:#f3cf74}.agr.acuerdo_escrito{background:#103b30;color:#7ef0bd}.agr.pausada{background:#3a1b22;color:#ffa3a3}
+.refst{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;background:#25324a;color:#c3cfe3;white-space:nowrap}.refst.aceptada,.refst.en_curso{background:#152a4d;color:#8fbaff}.refst.ganada{background:#103b30;color:#7ef0bd}.refst.perdida{background:#3a1b22;color:#ffa3a3}
+.ally-edit .grid2{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.ally-edit label{display:grid;gap:4px;font-size:13px;color:var(--mut);margin-top:8px}
+.ally-edit textarea{width:100%;background:#071229;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
+.refs{display:grid;gap:8px;margin:6px 0 12px}.ref select{min-width:130px;flex:none}.ref{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#0d1d3f;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.ally-form{display:grid;gap:8px}
 </style></head><body>
 <header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>Growth OS</h1><div class="small mut">Inteligencia comercial</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><div id="account" hidden></div></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
 <script nonce="{{NONCE}}">
@@ -160,7 +183,7 @@ const clearFlash=()=>{const m=$("#msg");if(m)m.replaceChildren()};
 const flash=(t,err)=>{const m=$("#msg");const box=h("div",{class:"msg"+(err?" err":""),role:err?"alert":"status"},h("span",{},t),h("button",{type:"button","aria-label":"Cerrar aviso",onclick:clearFlash},"×"));m.replaceChildren(box);if(flashTimer)clearTimeout(flashTimer);flashTimer=setTimeout(()=>{if(m.firstChild===box)clearFlash()},err?9000:4000)};
 const guard=f=>async(...a)=>{try{return await f(...a)}catch(e){flash(e.message,true)}};
 let S={},tab="home",sel=null,checked=new Set(),F={},jump=null;
-const TABS=[["reg","Registrar prospecto","register","nuevo"],["home","Mi día","portfolio","Comercial"],["prio","Prioridades","portfolio","Comercial"],["emp","Empresas","portfolio","Comercial"],["board","Embudo","portfolio","Comercial"],["seg","Seguimientos","edit","Comercial"],["cob","Cobros posibles","finance","Comercial"],["imp","Importar","import","Datos"],["team","Equipo","team","Administración"],["audit","Auditoría","audit","Administración"],["settings","Configuración","settings","Administración"]];
+const TABS=[["reg","Registrar prospecto","register","nuevo"],["home","Mi día","portfolio","Comercial"],["prio","Prioridades","portfolio","Comercial"],["emp","Empresas","portfolio","Comercial"],["board","Embudo","portfolio","Comercial"],["seg","Seguimientos","edit","Comercial"],["cob","Cobros posibles","finance","Comercial"],["ali","Alianzas","alliances","Ecosistema"],["imp","Importar","import","Datos"],["team","Equipo","team","Administración"],["audit","Auditoría","audit","Administración"],["settings","Configuración","settings","Administración"]];
 const can=p=>!S.teamMode||S.permissions?.includes(p);
 const allowedTab=([k,l,p])=>k==="team"?S.teamMode&&(can("team")||can("directory")):k==="audit"||k==="reg"?S.teamMode&&can(p):can(p);
 const labels={sin_dato:"—",pequena:"Pequeña",mediana:"Mediana",grande:"Grande",micro:"Micro",logistica:"Logística",eventos_turismo:"Eventos y turismo",comercio_minorista:"Comercio minorista",servicios_profesionales:"Servicios profesionales",gastronomia:"Gastronomía",construccion:"Construcción",educacion:"Educación",borrador_listo:"Borrador listo",respondio:"Respondió",diagnostico:"Diagnóstico",no_contactar:"No contactar",ganado:"Ganado",perdido:"Perdido",
@@ -198,20 +221,20 @@ function nav(){const out=[];let group=null;for(const [k,l,,g] of TABS.filter(all
 let renderVersion=0;
 const render=guard(async()=>{const version=++renderVersion;nav();const v=$("#view"),side=$("#side"),split=!!sel;$("#main").className=split?"split":"";side.hidden=!split;if(!split){replace(side,);cur=null}
  else{replace(side,h("p",{class:"mut",role:"status"},"Cargando ficha comercial…"))}
- const target=h("div");await ({home:vHome,prio:vPrio,emp:vEmp,board:vBoard,seg:vSeg,cob:vCob,imp:vImp,reg:vRegister,team:vTeam,audit:vAudit,settings:vSettings})[tab](target);
+ const target=h("div");await ({home:vHome,prio:vPrio,emp:vEmp,board:vBoard,seg:vSeg,cob:vCob,imp:vImp,reg:vRegister,ali:vAli,team:vTeam,audit:vAudit,settings:vSettings})[tab](target);
  if(version!==renderVersion)return;replace(v,...target.childNodes);labelTables(v);
  if(split){try{await vDetail(false,version);if(version===renderVersion){if(window.matchMedia("(max-width: 850px)").matches)side.scrollIntoView({block:"start"});if(jump){const target=$("#"+jump);jump=null;if(target)target.scrollIntoView({block:"start"})}}}catch(e){if(version===renderVersion){replace(side,h("div",{class:"msg err",role:"alert"},"No se pudo abrir la ficha: "+e.message),h("button",{onclick:()=>{sel=null;render()}},"Volver al listado"),h("button",{onclick:render},"Reintentar"))}}}
 });
 function labelTables(root){for(const table of root.querySelectorAll("table")){const labels=[...table.querySelectorAll("thead th")].map(x=>x.textContent);for(const tr of table.querySelectorAll("tbody tr"))[...tr.children].forEach((td,i)=>td.setAttribute("data-label",labels[i]||""))}}
 const go=k=>{clearFlash();tab=k;sel=null;cur=null;render()};
-const vHome=async v=>{const [d,p,f,c]=await Promise.all([J("/api/companies"),J("/api/priority"),can("edit")?J("/api/followups?due="+S.today):[],can("finance")?J("/api/cobros"):null]);const metric=(label,value,action,k)=>h("div",{class:"metric"},h("span",{},label),h("strong",{},value),action?h("button",{onclick:()=>go(k)},action):null);
+const vHome=async v=>{const [d,p,f,c,al]=await Promise.all([J("/api/companies"),J("/api/priority"),can("edit")?J("/api/followups?due="+S.today):[],can("finance")?J("/api/cobros"):null,can("alliances")?J("/api/partners"):null]);const pName=id=>al?.partners.find(x=>x.id===id)?.name||id;const metric=(label,value,action,k)=>h("div",{class:"metric"},h("span",{},label),h("strong",{},value),action?h("button",{onclick:()=>go(k)},action):null);
  const day=new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"});
  replace(v,h("section",{class:"hero"},h("h2",{},"Hola, "+(S.user?.name?.split(" ")[0]||"Andrés")),h("p",{},friendly(day)+" · Tu día en MasterTech")),
  h("section",{class:"metrics"},metric("Empresas por revisar",d.items.filter(x=>x.stage==="nuevo").length, "Revisar empresas →","emp"),metric("Oportunidades prioritarias",p.length,"Ver prioridades →","prio"),can("edit")?metric("Seguimientos para hoy o vencidos",f.length,f.length?"Revisar agenda →":"Programar seguimiento →",f.length?"seg":"emp"):metric("Empresas disponibles",d.items.length,"Consultar empresas →","emp"),c?metric("Con cobro previsto",c.rows.length,"Ver cobros estimados →","cob"):null),
- h("h2",{class:"section-heading"},"Para hoy"),h("p",{class:"mut small"},"Primero los seguimientos que vencen; después las empresas con mejor puntaje que esperan un paso."),
- (()=>{const tasks=[...f.map(x=>({kind:"Seguimiento",due:true,id:x.id,name:x.name,meta:(x.date<S.today?"Vencido el "+x.date:"Hoy")+(x.note?" · "+x.note:""),label:"Abrir ficha",action:"seguimiento"})),
-   ...p.filter(x=>!f.some(y=>y.id===x.id)).map(x=>({kind:actionLabel(x.action),id:x.id,name:x.name,meta:place(x)+" · score "+x.score,label:actionLabel(x.action),action:x.action}))].slice(0,5);
-  return tasks.length?h("div",{class:"tasks"},tasks.map(t=>h("div",{class:"task"},h("span",{class:"task-kind"+(t.due?" due":"")},t.due?"Seguimiento":"Pendiente"),
+ h("h2",{class:"section-heading"},"Para hoy"),h("p",{class:"mut small"},"Primero los seguimientos que vencen y las derivaciones por confirmar; después las empresas con mejor puntaje que esperan un paso."),
+ (()=>{const allyTasks=[...(al?.referrals||[]).filter(r=>r.status==="propuesta").slice(0,2).map(r=>({kind:"Alianza",ally:true,id:r.companyId,name:r.companyName,meta:(r.direction==="desde_aliado"?"Derivada por ":r.direction==="conjunta"?"Propuesta conjunta con ":"Derivada a ")+pName(r.partnerId)+" · "+r.need,label:"Confirmar derivación",action:"alianza"}))];const tasks=[...f.map(x=>({kind:"Seguimiento",due:true,id:x.id,name:x.name,meta:(x.date<S.today?"Vencido el "+x.date:"Hoy")+(x.note?" · "+x.note:""),label:"Abrir ficha",action:"seguimiento"})),
+   ...allyTasks,...p.filter(x=>!f.some(y=>y.id===x.id)).map(x=>({kind:actionLabel(x.action),id:x.id,name:x.name,meta:place(x)+" · score "+x.score,label:actionLabel(x.action),action:x.action}))].slice(0,5);
+  return tasks.length?h("div",{class:"tasks"},tasks.map(t=>h("div",{class:"task"},h("span",{class:"task-kind"+(t.due?" due":t.ally?" tk-ally":"")},t.due?"Seguimiento":t.ally?"Alianza":"Pendiente"),
    h("div",{class:"task-main"},h("button",{class:"company-button",onclick:()=>{sel=t.id;render()}},t.name),h("div",{},t.meta)),
    h("button",{class:"next-action",onclick:()=>selectCompany(t.id,t.action)},t.label)))):h("div",{class:"tasks empty"},can("import")?"No hay tareas pendientes. Registra o importa empresas para empezar.":"No hay tareas pendientes. Registra un prospecto o pide a Operaciones que te asigne empresas.")})(),
  p.length>5?h("button",{class:"link-btn",onclick:()=>go("prio")},"Ver las "+p.length+" prioridades →"):null)};
@@ -224,7 +247,7 @@ const vTeam=async v=>{const t=await J("/api/team");const role=h("select",{},Obje
  h("div",{class:"team-list"},t.users.map(u=>h("div",{class:"team-member"},h("div",{},h("b",{},u.name+" · "+u.roleLabel),h("div",{class:"mut small"},u.active?"Activo":"Desactivado")),can("team")&&u.active&&u.role!=="ceo"?h("button",{onclick:guard(async()=>{if(window.confirm("Desactivar acceso de "+u.name+"?")){await J("/api/team/deactivate",{id:u.id});render()}})},"Desactivar"):null))),
  can("team")&&t.invites?.length?h("section",{class:"card"},h("h3",{},"Invitaciones pendientes"),t.invites.map(i=>h("div",{class:"team-member"},h("span",{},friendly(t.roles[i.role])+" · vence "+new Date(i.expires).toLocaleString("es-CL")),h("button",{onclick:guard(async()=>{await J("/api/team/revoke-invite",{id:i.id});render()})},"Revocar")))):null)};
 const vAudit=async v=>{const data=await J("/api/audit");replace(v,h("h2",{},"Historial de actividad"),h("table",{},head("Fecha","Usuario","Acción","Recurso"),h("tbody",{},data.map(a=>h("tr",{},h("td",{},new Date(a.at).toLocaleString("es-CL")),h("td",{},a.actor),h("td",{},a.action),h("td",{},a.target))))) )};
-const selectCompany=(id,action)=>{sel=id;jump=action?.includes("sitio web")?"audit-card":action?.includes("licitud")||action?.includes("decisor")?"contact-card":action?.includes("prestación")?"opp-card":action?.includes("borrador")?"draft-card":action?.includes("seguimiento")?"follow-card":null;render()};
+const selectCompany=(id,action)=>{sel=id;jump=action?.includes("sitio web")?"audit-card":action?.includes("licitud")||action?.includes("decisor")?"contact-card":action?.includes("prestación")?"opp-card":action?.includes("borrador")?"draft-card":action?.includes("seguimiento")?"follow-card":action==="alianza"?"ally-card":null;render()};
 function toggleExport(){document.querySelectorAll(".exportbar").forEach(x=>x.hidden=checked.size===0);document.querySelectorAll(".selected-count").forEach(x=>x.textContent=checked.size+" seleccionadas")}
 function row(c,extra){return h("tr",{class:"row"+(sel===c.id?" sel":""),onclick:e=>{if(e.target.type==="checkbox"||e.target.tagName==="BUTTON")return;sel=c.id;render()}},
  h("td",{},can("export")?h("input",{type:"checkbox","aria-label":"Seleccionar "+c.name,checked:checked.has(c.id),onchange:e=>{e.target.checked?checked.add(c.id):checked.delete(c.id);toggleExport()}}):null),
@@ -257,11 +280,43 @@ function vGemini(){const G=S.gemini;return h("div",{class:"card"},h("h3",{},"Gem
  G.bloqueos.length?h("div",{class:"small",style:"color:var(--warn)"},"Motivos de bloqueo: "+G.bloqueos.join("; ")):null,
  G.modo==="gratuito"?h("div",{class:"mut small"},"En modo gratuito solo se envían atributos anonimizados (país, industria, tamaño y necesidades observables). Nunca el nombre, el dominio, la región, la ciudad ni notas; el nombre se inserta en local."):null)}
 const act=(fn)=>guard(async()=>{await fn();await detailReload()});
+const allyCard=(c,al)=>{if(!al)return null;const active=al.partners.filter(p=>p.active);const pn=id=>al.partners.find(p=>p.id===id)?.name||id;
+ const partner=h("select",{"aria-label":"Aliado"},active.map(p=>h("option",{value:p.id},p.name))),dir=h("select",{"aria-label":"Tipo de derivación"},Object.entries(al.directions).map(([k,l])=>h("option",{value:k},l))),
+  need=h("input",{placeholder:"Qué se deriva (ej.: evento corporativo de fin de año)"}),note=h("input",{placeholder:"Nota (opcional)"});const refs=c.referrals||[];
+ return h("div",{class:"card",id:"ally-card"},h("h3",{},"Alianzas"),h("p",{class:"small mut"},"Deriva esta empresa a un aliado cuando necesita algo que ellos hacen, o registra que un aliado nos la trajo. Queda el historial de quién y cuándo."),
+  refs.length?h("div",{class:"refs"},refs.map(r=>h("div",{class:"ref"},h("div",{},h("b",{},pn(r.partnerId)),h("span",{class:"mut small"}," · "+al.directions[r.direction]),h("div",{class:"small"},r.need+(r.note?" · "+r.note:"")),h("div",{class:"mut small"},new Date(r.at).toLocaleDateString("es-CL")+" · @"+r.by)),
+   h("select",{"aria-label":"Estado de la derivación",onchange:e=>act(()=>J("/api/company/"+c.id+"/referral-status",{id:r.id,status:e.target.value}))()},Object.entries(al.states).map(([k,l])=>h("option",{value:k,selected:k===r.status},l)))))):null,
+  active.length?h("div",{class:"ally-form"},h("div",{class:"row2"},partner,dir),need,note,h("button",{class:"pri",onclick:act(()=>J("/api/company/"+c.id+"/referral",{partnerId:partner.value,direction:dir.value,need:need.value,note:note.value}))},"Registrar derivación")):h("p",{class:"mut small"},"No hay aliados activos."))};
+const vAli=async v=>{const al=await J("/api/partners");const admin=can("alliances_admin");const ps=al.partners;const editor=h("div");
+ const metric=(l,n)=>h("div",{class:"metric"},h("span",{},l),h("strong",{},String(n)));
+ const form=p=>{const f={};const field=(k,l,val,ta)=>{f[k]=h(ta?"textarea":"input",{value:val||"",placeholder:l,rows:ta?2:undefined});return h("label",{},l,f[k])};
+  const pick=(k,l,dict,val)=>{f[k]=h("select",{},Object.entries(dict).map(([a,b])=>h("option",{value:a,selected:a===val},b)));return h("label",{},l,f[k])};
+  return h("div",{class:"card ally-edit"},h("h3",{},p?"Editar "+p.name:"Nuevo aliado"),h("div",{class:"grid2"},field("name","Nombre",p?.name),pick("relation","Tipo de relación",al.relations,p?.relation||"aliado"),pick("agreement","Estado del acuerdo",al.agreements,p?.agreement||"por_definir"),field("website","Sitio web",p?.website),field("region","Zona",p?.region),field("contact","Contraparte (nombre y cargo)",p?.contact)),
+   field("focus","Qué hace",p?.focus,true),field("contributes","Qué aporta a MasterTech",p?.contributes,true),field("receives","Qué le aporta MasterTech",p?.receives,true),field("services","Servicios que ofrece (separados por coma)",(p?.services||[]).join(", ")),field("rules","Reglas de colaboración (reparto de clientes, exclusividades, atribución)",p?.rules,true),
+   h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:guard(async()=>{await J("/api/partners",{id:p?.id,...Object.fromEntries(Object.entries(f).map(([k,e])=>[k,e.value]))});flash("Aliado guardado");render()})},"Guardar"),h("button",{onclick:()=>editor.replaceChildren()},"Cancelar")))};
+ const open=p=>{editor.replaceChildren(form(p));editor.scrollIntoView({block:"start"})};
+ const card=p=>h("article",{class:"ally"+(p.active?"":" off")},h("div",{class:"ally-top"},h("div",{},h("h3",{},p.name),h("div",{class:"mut small"},[al.relations[p.relation],p.region,p.website].filter(Boolean).join(" · "))),h("span",{class:"agr "+p.agreement},al.agreements[p.agreement])),
+  p.needsReview||!p.focus?h("div",{class:"todo"},"Por completar: confirma qué hace, qué aporta y el estado del acuerdo."):null,
+  p.focus?h("p",{class:"ally-focus"},p.focus):null,
+  p.contributes||p.receives?h("dl",{},p.contributes?[h("dt",{},"Aporta a MasterTech"),h("dd",{},p.contributes)]:null,p.receives?[h("dt",{},"Recibe de MasterTech"),h("dd",{},p.receives)]:null):null,
+  p.services.length?h("div",{class:"svc"},p.services.map(s=>h("span",{class:"b"},s))):null,
+  p.rules?h("div",{class:"rules"},h("b",{},"Reglas: "),p.rules):null,
+  p.contact?h("div",{class:"mut small"},"Contraparte: "+p.contact):null,
+  h("div",{class:"ally-foot"},h("span",{class:"mut small"},p.stats.total+(p.stats.total===1?" derivación · ":" derivaciones · ")+p.stats.activas+(p.stats.activas===1?" activa · ":" activas · ")+p.stats.ganadas+(p.stats.ganadas===1?" ganada":" ganadas")),admin?h("button",{onclick:()=>open(p)},"Editar"):null));
+ const live=al.referrals.filter(r=>!["ganada","perdida"].includes(r.status));
+ replace(v,pageHead("Alianzas","Aliados del ecosistema MasterTech: qué hace cada uno, qué nos aportamos y las empresas que nos derivamos. Registro interno: los aliados no ven estos datos."),
+  h("section",{class:"metrics"},metric("Aliados activos",ps.filter(p=>p.active).length),metric("Derivaciones activas",live.length),metric("Derivadas a aliados",al.referrals.filter(r=>r.direction==="a_aliado").length),metric("Recibidas de aliados",al.referrals.filter(r=>r.direction==="desde_aliado").length)),
+  admin?h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:()=>open(null)},"+ Agregar aliado")):null,editor,
+  h("div",{class:"allies"},ps.map(card)),
+  h("h2",{class:"section-heading"},"Derivaciones"),
+  al.referrals.length?h("table",{},head("Fecha","Empresa","Aliado","Tipo","Qué se deriva","Estado"),h("tbody",{},al.referrals.map(r=>h("tr",{class:"row",onclick:()=>{sel=r.companyId;jump="ally-card";render()}},h("td",{style:"white-space:nowrap"},new Date(r.at).toLocaleDateString("es-CL",{day:"numeric",month:"short"})),h("td",{},h("b",{},r.companyName)),h("td",{},ps.find(p=>p.id===r.partnerId)?.name||r.partnerId),h("td",{},al.directions[r.direction]),h("td",{},r.need),h("td",{},h("span",{class:"refst "+r.status},al.states[r.status]))))))
+   :h("div",{class:"tasks empty"},"Aún no hay derivaciones. Se registran desde la ficha de cada empresa, en la tarjeta «Alianzas»."))};
 let cur=null;async function detailReload(){await refreshStatus();await vDetail(false,renderVersion)}
 async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if(!skip||!cur||cur.id!==id){const found=await J("/api/company/"+encodeURIComponent(id));if(version!==renderVersion||sel!==id)return;cur=found}const c=cur;const side=$("#side");
  const inp=(id,ph,val="",t="text")=>h("input",{id,placeholder:ph,value:val||"",type:t});
  const sc=c.scoring;const bx=x=>h("div",{class:"small fac"},h("div",{},h("b",{},friendly(x.factor)+" "),x.points+"/"+x.max+" ",kindB(x.kind)),h("div",{class:"bar"},h("i",{style:"width:"+Math.round(100*x.points/x.max)+"%"})),h("div",{class:"mut"},String(x.reason).replace(/_/g," ")));
  const stageSel=h("select",{id:"st"},S.stages.filter(s=>can("close")||!["ganado","perdido"].includes(s)||s===c.stage).map(s=>h("option",{value:s,selected:s===c.stage},friendly(s))));
+ const al=can("alliances")?await J("/api/partners"):null;
  const g=id=>$("#"+id).value;const assignees=S.teamMode&&can("assign")?(await J("/api/team")).users.filter(u=>u.active&&["ceo","coo","seller"].includes(u.role)):[];if(version!==renderVersion||sel!==id)return;
  const owner=h("select",{},h("option",{value:"",selected:!c.ownerId},"Sin asignar"),assignees.map(u=>h("option",{value:u.id,selected:c.ownerId===u.id},u.name+" · "+u.roleLabel)));
  replace(side,
@@ -269,6 +324,7 @@ async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if
   h("div",{class:"mut small detail-meta"},[place(c),c.industry!=="sin_dato"?friendly(c.industry):"",c.size!=="sin_dato"?friendly(c.size):"",c.domain].filter(Boolean).join(" · ")),
   h("div",{class:"detail-badges"},stageChip(c.stage),scoreCell({score:sc.score,priority:sc.priority,confidence:sc.confidence})),
   can("edit")?h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:()=>$("#draft-card").scrollIntoView({block:"start"})},"Preparar borrador")):null,
+  allyCard(c,al),
   S.teamMode&&can("assign")?h("div",{class:"card"},h("h3",{},"Responsable"),h("div",{class:"row2"},owner,h("button",{onclick:act(()=>J("/api/company/"+c.id+"/assign",{ownerId:owner.value}))},"Asignar"))):null,
   h("div",{class:"card"},h("h3",{},"Por qué tiene "+sc.score+" puntos"),h("p",{class:"small mut"},"Prioridad "+friendly(sc.priority).toLowerCase()+" · confianza "+sc.confidence+"% (la parte del puntaje que no depende de suposiciones). No mide intención de compra."),sc.factors.map(bx)),
   h("div",{class:"card",id:"audit-card"},h("h3",{},"Necesidades detectadas"),Object.keys(c.needMeta||{}).length||c.needs.length?c.needs.map(n=>h("div",{class:"small fac"},h("b",{},friendly(n)+" "),kindB(c.needMeta?.[n]?.kind||"declarado"),h("div",{class:"mut"},c.needMeta?.[n]?.evidence||""))):h("span",{class:"mut small"},"sin necesidades registradas"),

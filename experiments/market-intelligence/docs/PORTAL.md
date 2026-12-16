@@ -59,6 +59,11 @@ La API controla estos permisos en cada solicitud y scope por propietario, no sol
 - QA visual real: capturas con Chrome (Playwright) a 1366×768 y 390×844 para CEO, COO y vendedor; sin errores de consola más allá del 422 esperado de la contraseña corta de prueba. 84/84 pruebas Node v22.
 - Nuevo `docs/QUE-HACE.md`: qué hace la herramienta de principio a fin, qué no hace y cómo probarla con 20 empresas reales.
 
+### P0.3 — Alianzas y etapas (16-12-2026)
+- Módulo **Alianzas** (`partners.mjs`): aliados con relación, estado del acuerdo, aportes mutuos, servicios y reglas de colaboración; derivaciones de empresas entre MasterTech y cada aliado con estado e historial; tareas «Confirmar derivación» en Mi día. Permisos `alliances` (CEO, COO) y `alliances_admin` (CEO). El vendedor no ve aliados ni derivaciones, tampoco dentro de la ficha. Datos iniciales mínimos marcados «Por completar»: los detalles reales se cargan en la app, no en el repositorio.
+- Etiqueta de etapa rediseñada: pastilla con punto y color por etapa.
+- QA: login fallido seguido de login correcto ya no deja el aviso visible; capturas de Alianzas para CEO y COO. 90/90 pruebas.
+
 ### Validación y siguientes pasos
 - 84/84 pruebas Node v24.24.0; test de integración HTTP del ciclo de cuentas, roles, ámbito del comercial, campos financieros, revocación/sesión, rechazo de modo real y colisión de puerto; ejecución del script UI contra API real usando DOM mínimo. No se ejecutó PowerShell, navegador real/móvil ni Gemini real en esta entrega.
 - Antes de acceso remoto: elegir identidad gestionada con invitaciones por email, MFA y recuperación; migrar a PostgreSQL con aislamiento de organizaciones y filas, auditoría durable, HTTPS/cookies Secure, backups/restauración, límites por usuario, pruebas multi-tenant y revisión de seguridad; entorno staging separado y aprobación CEO. MasterTech, Gran Royal y Resonance tendrán organizaciones independientes. No desplegar el laboratorio.

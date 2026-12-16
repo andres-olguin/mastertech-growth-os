@@ -6,8 +6,8 @@ import { assertExportOutsideGit } from "./storage.mjs";
 
 export const ROLE_NAMES = Object.freeze({ ceo:"Dirección general", coo:"Operaciones", hr:"Recursos humanos", seller:"Comercial", reader:"Lector" });
 const rolePermissions = Object.freeze({
- ceo:["portfolio","finance","price","close","edit","register","assign","import","export","ai","team","audit","settings"],
- coo:["portfolio","finance","edit","register","assign","import"],
+ ceo:["portfolio","finance","price","close","edit","register","assign","import","export","ai","team","audit","settings","alliances","alliances_admin"],
+ coo:["portfolio","finance","edit","register","assign","import","alliances"],
  hr:["directory"],
  seller:["portfolio","edit","register"],
  reader:["portfolio"]

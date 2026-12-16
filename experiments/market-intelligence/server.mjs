@@ -15,6 +15,7 @@ import { templateDraft } from "./drafts.mjs";
 import { geminiConfig, draftWithGemini, geminiUsage } from "./gemini.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
 import { has, maySee, permissions, ROLE_NAMES } from "./team-auth.mjs";
+import { partnerOverview, upsertPartner, addReferral, setReferralStatus } from "./partners.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 // Only allow these public, static brand assets, never arbitrary file paths.
@@ -46,8 +47,8 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
   const scopeDb = user => ({...db,companies:Object.fromEntries(scoped(user).map(c=>[c.id,c]))});
   const summaryFor = (c,user) => {const result=summary(c);if(!allowed(user,"finance"))delete result.payDate;if(auth&&allowed(user,"assign"))result.ownerId=c.ownerId||null;return result};
   const detailFor=(c,user)=>{if(!auth||allowed(user,"finance"))return c;
-    const {opp,contactBasis,contactChannel,decisorAccess,followups,sources,social,registeredBy,ownerId,...rest}=c;
-    return {...rest,opp:{service:opp?.service||"",decisionDate:opp?.decisionDate||""},followups:allowed(user,"edit")?followups:[],contactBasis:allowed(user,"edit")?contactBasis:"",contactChannel:allowed(user,"edit")?contactChannel:"",decisorAccess:allowed(user,"edit")?decisorAccess:"sin_dato"};
+    const {opp,contactBasis,contactChannel,decisorAccess,followups,sources,social,registeredBy,ownerId,referrals,...rest}=c;
+    return {...rest,referrals:allowed(user,"alliances")?referrals:undefined,opp:{service:opp?.service||"",decisionDate:opp?.decisionDate||""},followups:allowed(user,"edit")?followups:[],contactBasis:allowed(user,"edit")?contactBasis:"",contactChannel:allowed(user,"edit")?contactChannel:"",decisorAccess:allowed(user,"edit")?decisorAccess:"sin_dato"};
   };
   const getCompany=(id,user)=>{try{return db.companies[resolveId(scopeDb(user),id)]}catch(e){if(!auth)throw e;throw Object.assign(Error("Empresa no disponible."),{statusCode:404})}};
   const filter = (q,user) => {
@@ -96,6 +97,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     if (m === "GET" && p === "/api/companies") {requirePermission(user,"portfolio");return send(200,{items:filter(q,user).map(c=>summaryFor(c,user)),facets:facets(user)})}
     if (m === "GET" && p === "/api/priority"){requirePermission(user,"portfolio");return send(200,priority(user))}
     if (m === "GET" && p === "/api/followups"){requirePermission(user,"edit");return send(200,dueFollowups(scopeDb(user),q.get("due")||"9999-12-31"))}
+    if (m === "GET" && p === "/api/partners"){requirePermission(user,"alliances");return send(200,partnerOverview(db,scoped(user)))}
     if (m === "GET" && p === "/api/cobros"){requirePermission(user,"finance");return send(200,payForecast(scopeDb(user)))}
     let mm;
     if (m === "GET" && (mm = p.match(/^\/api\/company\/([\w-]+)$/))) { requirePermission(user,"portfolio");const c=getCompany(mm[1],user);return send(200,detailFor(c,user)); }
@@ -114,11 +116,14 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
       if(r.added!==1||r.rejected.length)return send(409,{error:"No se pudo registrar: datos insuficientes o empresa duplicada."});
       const c=Object.values(candidate.companies).find(c=>!Object.hasOwn(db.companies,c.id));c.ownerId=user.id;c.registeredBy=user.id;db.companies=candidate.companies;db.events=candidate.events;persist();auth.record(user,"company.register",c.id);return send(201,summaryFor(c,user));
     }
+    if(p==="/api/partners"){requirePermission(user,"alliances_admin");const r=upsertPartner(db,b,{by:user?.username||"local",now:now()});persist();if(auth)auth.record(user,"partner.update",r.id);return send(200,r)}
     if (p === "/api/import") {requirePermission(user,"import"); const text = String(b.text || ""); const ad = b.adapter || "csv"; if (!(ad in ADAPTERS)) return send(400, { error: "adaptador desconocido" });
       const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: b.pais || "", map: b.map, source: b.source }); const r = importRows(db, rows, { now: now(), limit: b.limit && Number(b.limit) }); persist(); if(auth)auth.record(user,"company.import",String(r.added)); return send(200, r); }
-    if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit|assign)$/))) return send(404, { error: "no encontrado" });
+    if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit|assign|referral|referral-status)$/))) return send(404, { error: "no encontrado" });
     requirePermission(user,"portfolio");const c=getCompany(mm[1],user),id=c.id;
     if(mm[2]==="assign"){if(!auth)return send(404,{error:"Cuentas desactivadas."});requirePermission(user,"assign");const assignee=auth.list().find(u=>u.id===b.ownerId&&u.active&&["coo","seller","ceo"].includes(u.role));if(b.ownerId&&!assignee)return send(400,{error:"Responsable inválido."});c.ownerId=assignee?.id||null;persist();auth.record(user,"company.assign",id);return send(200,{ok:true,company:summaryFor(c,user)})}
+    if(mm[2]==="referral"||mm[2]==="referral-status"){requirePermission(user,"alliances");const by=user?.username||"local";
+      const r=mm[2]==="referral"?addReferral(db,id,b,{by,now:now()}):setReferralStatus(db,id,String(b.id||""),b.status,{by,now:now()});persist();if(auth)auth.record(user,"company."+mm[2],id);return send(200,{ok:true,referral:r})}
     requirePermission(user,"edit");
     if(mm[2]==="stage"&&["ganado","perdido"].includes(b.stage))requirePermission(user,"close");
     if(mm[2]==="opportunity"&&!allowed(user,"price")&&["amount","currency","payDate"].some(k=>Object.hasOwn(b,k)))return send(403,{error:"Solo Dirección puede fijar datos financieros."});

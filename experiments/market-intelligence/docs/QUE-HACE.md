@@ -13,7 +13,8 @@ Growth OS te ayuda a decidir **a qué empresas venderles primero y qué ofrecerl
 5. **Decirte qué hacer hoy.** «Mi día» muestra los seguimientos que vencen y las empresas con mejor puntaje, cada una con su próximo paso (analizar el sitio, definir cómo contactar, elegir el servicio, preparar el mensaje…).
 6. **Preparar el mensaje.** Genera un borrador con plantilla o con Gemini. A Gemini no se le envía el nombre, el dominio ni la ciudad de la empresa. El texto queda para que tú lo revises y lo envíes; **la herramienta no envía nada**.
 7. **Llevar el embudo.** Etapas (nuevo, calificado, contactado, propuesta…), seguimientos con fecha, responsable asignado, oportunidad con servicio, monto, moneda y fecha estimada de cobro. «Cobros posibles» suma esos montos por moneda.
-8. **Cuentas por rol (demo).** CEO, COO, RR. HH., vendedor y lector, cada uno con permisos distintos que se validan en el servidor. Por ejemplo, el vendedor solo ve sus empresas y no ve montos.
+8. **Alianzas del ecosistema.** Ficha de cada aliado (Gran Royal Producciones, Resonance Solutions, Resonance Reels y los que se sumen): qué hace, qué aporta a MasterTech y qué recibe, servicios, estado del acuerdo y reglas para no competir entre aliados. Desde la ficha de una empresa se registra una **derivación** (MasterTech deriva al aliado, el aliado nos deriva o propuesta conjunta) con estado e historial de quién y cuándo. Solo Dirección edita aliados; Operaciones deriva; el vendedor no ve este módulo. Los aliados no tienen acceso.
+9. **Cuentas por rol (demo).** CEO, COO, RR. HH., vendedor y lector, cada uno con permisos distintos que se validan en el servidor. Por ejemplo, el vendedor solo ve sus empresas y no ve montos.
 
 ## Lo que todavía NO hace
 - **No busca empresas por su cuenta.** Hay que darle la lista (archivo o registro manual).
