@@ -136,9 +136,10 @@ test("gemini: salida con precio/enlace/promesa se rechaza y cae a plantilla", as
   assert.equal(validateOutput(okText), null);
 });
 test("gemini: error HTTP o de red cae a plantilla sin lanzar", async () => {
-  const { db } = fresh(); const c = byName(db, "Eventos");
-  assert.match((await draftWithGemini(c, { cfg: cfgOn(), db, fetchImpl: async () => ({ ok: false, status: 429 }), today: "a" })).fallbackReason, /429/);
-  assert.equal((await draftWithGemini(c, { cfg: cfgOn(), db, fetchImpl: async () => { throw new Error("x"); }, today: "b" })).source, "plantilla");
+  const a = fresh().db, b = fresh().db; let red = 0;
+  assert.match((await draftWithGemini(byName(a, "Eventos"), { cfg: cfgOn(), db: a, fetchImpl: async () => ({ ok: false, status: 500 }), today: "a" })).fallbackReason, /500/);
+  const r = await draftWithGemini(byName(b, "Eventos"), { cfg: cfgOn(), db: b, fetchImpl: async () => { red++; throw new Error("x"); }, today: "b" });
+  assert.equal(red, 1); assert.equal(r.source, "plantilla"); assert.match(r.fallbackReason, /red|tiempo/);
 });
 test("gemini: no envía a empresas no_contactar y el prompt no filtra la clave ni contactos", async () => {
   const { db } = fresh(); const c = byName(db, "Eventos"); let calls = 0;
