@@ -15,6 +15,7 @@ import { templateDraft } from "./drafts.mjs";
 import { geminiConfig, draftWithGemini, geminiUsage } from "./gemini.mjs";
 import { auditSite, applyAudit } from "./webaudit.mjs";
 import { has, maySee, permissions, ROLE_NAMES } from "./team-auth.mjs";
+import { discoverOsm, CATEGORIES, WEBSITE, SUGGESTED_COMMUNES, OSM_ATTRIBUTION } from "./discover.mjs";
 import { partnerOverview, upsertPartner, addReferral, setReferralStatus } from "./partners.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -38,9 +39,8 @@ const summary = c => ({ id: c.id, name: c.name, country: c.country, region: c.re
   next: c.followups.filter(f => !f.done).map(f => f.date).sort()[0] || "", payDate: c.opp?.payDate || "", webAudited: !!c.web });
 
 export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false, auth = null, access = null } = {}) {
-  if(auth && store.mode !== "synthetic")throw Error("Cuentas de laboratorio: solo base sintética.");
   if(access && (!auth || typeof access.verifyRequest !== "function" || !access.publicHost))throw Error("El modo portal requiere cuentas (--team), un dominio público y Cloudflare Access.");
-  const db = store.load(); const token = randomBytes(24).toString("hex"); let port = 0; let chain = Promise.resolve();
+  const db = store.load(); const token = randomBytes(24).toString("hex"); let port = 0; let chain = Promise.resolve(); let lastDiscover = 0;
   const html = readFileSync(join(here, "ui.html"), "utf8");
   const persist = () => store.save(db);
   const today = () => now().toISOString().slice(0, 10);
@@ -65,7 +65,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     for (const c of scoped(user)) { for (const k of ["country", "region", "city", "industry", "size", "stage"]) f[k][c[k]] = (f[k][c[k]] || 0) + 1; for (const s of c.scoring.services) f.service[s.service] = (f.service[s.service] || 0) + 1; } return f; };
   const status = user => { const g = geminiConfig(env),usage=geminiUsage(db,g,today()); return { mode: store.mode, companies: scoped(user).length, user:auth?user:null, teamMode:!!auth, permissions:auth?permissions(user.role):permissions("ceo"), today:today(), gemini: allowed(user,"settings") ? { enabled: g.enabled, ...usage } : { enabled:false, available:g.enabled && !usage.pausaHasta && usage.restantes.porDia>0 },
 
-    stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, division:s.division, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
+    stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), discover: { categories: Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label])), website: WEBSITE, communes: SUGGESTED_COMMUNES, attribution: OSM_ATTRIBUTION }, catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, division:s.division, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
   const priority = user => scoped(user).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => isSellable(s.estado)))
     .sort((a, b) => b.scoring.score - a.scoring.score).slice(0, 25).map(c => ({ ...summaryFor(c,user), action: nextAction(c) }));
   const nextAction = c => !c.web && c.domain ? "Analizar sitio web" : !c.contactBasis ? "Registrar base de licitud y canal" : c.decisorAccess === "sin_dato" ? "Identificar acceso al decisor" :
@@ -120,6 +120,12 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
       const c=Object.values(candidate.companies).find(c=>!Object.hasOwn(db.companies,c.id));c.ownerId=user.id;c.registeredBy=user.id;db.companies=candidate.companies;db.events=candidate.events;persist();auth.record(user,"company.register",c.id);return send(201,summaryFor(c,user));
     }
     if(p==="/api/partners"){requirePermission(user,"alliances_admin");const r=upsertPartner(db,b,{by:user?.username||"local",now:now()});persist();if(auth)auth.record(user,"partner.update",r.id);return send(200,r)}
+    if (p === "/api/discover/osm") { requirePermission(user, "import");
+      if (store.mode !== "real") return send(400, { error: "La búsqueda de empresas reales solo está disponible con datos reales (inicie sin -Sintetico)." });
+      const t = Date.now(); if (t - lastDiscover < 20000) return send(429, { error: "Espera unos segundos entre búsquedas (política de uso de OpenStreetMap)." }); lastDiscover = t;
+      const found = await discoverOsm({ commune: b.commune, category: b.category, website: b.website, limit: b.limit, fetchImpl });
+      const r = importRows(db, found.rows, { now: now() }); persist(); if (auth) auth.record(user, "company.discover", String(b.commune || "") + ":" + r.added);
+      return send(200, { ...r, found: found.rows.length, attribution: found.attribution }); }
     if (p === "/api/import") {requirePermission(user,"import"); const text = String(b.text || ""); const ad = b.adapter || "csv"; if (!(ad in ADAPTERS)) return send(400, { error: "adaptador desconocido" });
       const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: b.pais || "", map: b.map, source: b.source }); const r = importRows(db, rows, { now: now(), limit: b.limit && Number(b.limit) }); persist(); if(auth)auth.record(user,"company.import",String(r.added)); return send(200, r); }
     if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit|assign|referral|referral-status)$/))) return send(404, { error: "no encontrado" });

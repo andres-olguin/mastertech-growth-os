@@ -3,7 +3,7 @@
 #       ...\iniciar.ps1 -ConfigurarGemini     Guarda la API key cifrada (DPAPI, solo este usuario y equipo) fuera del repositorio.
 # Compatible con Windows PowerShell 5.1 y PowerShell 7.
 #       ...\iniciar.ps1 -Sintetico -ConCuentas -Puerto 4315 -Portal portal.mastertechg.com -AccessEquipo mastertech -AccessAud <AUD>
-#                                     Portal vía Cloudflare Tunnel + Access (ver docs/DESPLIEGUE.md). Solo datos sintéticos.
+#                                     Portal vía Cloudflare Tunnel + Access (ver docs/DESPLIEGUE.md). Sin -Sintetico usa datos reales cifrados.
 param([switch]$Sintetico, [int]$Puerto = 4310, [switch]$GeminiGratuito, [switch]$ConfigurarGemini, [switch]$ConCuentas,
       [string]$Portal = "", [string]$AccessEquipo = "", [string]$AccessAud = "")
 $ErrorActionPreference = "Stop"
@@ -39,9 +39,9 @@ $mi = Split-Path -Parent $PSScriptRoot
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js no está instalado (se requiere v20 o superior)." }
 
 $argumentos = @("cli.mjs", "serve", "--port", $Puerto)
-if ($ConCuentas) { if (-not $Sintetico) { throw "-ConCuentas requiere -Sintetico; nunca use datos reales en este laboratorio." }; $argumentos += "--team" }
+if ($ConCuentas) { $argumentos += "--team" }  # con -Sintetico: demo; sin -Sintetico: datos reales cifrados (pide la frase de cifrado)
 if ($Portal -or $AccessEquipo -or $AccessAud) {
-  if (-not $ConCuentas) { throw "-Portal requiere -Sintetico -ConCuentas." }
+  if (-not $ConCuentas) { throw "-Portal requiere -ConCuentas." }
   if (-not ($Portal -and $AccessEquipo -and $AccessAud)) { throw "-Portal necesita también -AccessEquipo y -AccessAud (ver docs/DESPLIEGUE.md)." }
   $argumentos += @("--public-host", $Portal, "--access-team", $AccessEquipo, "--access-aud", $AccessAud)
 }

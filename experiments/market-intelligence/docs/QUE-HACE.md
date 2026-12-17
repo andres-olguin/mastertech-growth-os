@@ -6,6 +6,7 @@
 Growth OS te ayuda a decidir **a qué empresas venderles primero y qué ofrecerles**. Toma una lista de empresas, revisa sus sitios web, detecta problemas que MasterTech puede resolver, les pone un puntaje explicado y lleva el seguimiento hasta el cobro estimado. Funciona solo en tu computador.
 
 ## Lo que hace de principio a fin
+1. **Buscar empresas reales.** En «Importar», el botón «Buscar e importar» trae de OpenStreetMap los negocios de una comuna (nombre, rubro y sitio web; nunca teléfonos ni correos). Se puede filtrar por rubro y por si tienen o no sitio web. Solo funciona con datos reales.
 1. **Cargar empresas.** Desde un archivo (CSV o JSON) o una por una con «Registrar prospecto». Si una empresa ya existe (mismo dominio, o mismo nombre y país), la fusiona en vez de duplicarla. Descarta teléfonos y correos personales.
 2. **Revisar su sitio web.** El botón «Analizar sitio web» visita la portada una sola vez (respeta robots.txt) y anota lo que se puede comprobar: sin HTTPS, no se adapta al celular, lento, con errores, sin contacto visible, SEO básico.
 3. **Cruzar con lo que vendemos.** Relaciona esas necesidades con el catálogo de MasterTech (18 servicios). Solo sugiere los que están habilitados para vender.
@@ -20,7 +21,6 @@ Growth OS te ayuda a decidir **a qué empresas venderles primero y qué ofrecerl
 - **No busca empresas por su cuenta.** Hay que darle la lista (archivo o registro manual).
 - **No envía correos ni WhatsApp.** Prepara el texto y nada más. Es a propósito.
 - **Nadie más puede entrar desde otro computador.** Las cuentas son una demo local con datos ficticios. Para que Isaac entre desde su casa falta publicarla con inicio de sesión seguro, verificación en dos pasos y recuperación de contraseña.
-- **Las cuentas no funcionan con datos reales.** Hoy el modo real (cifrado) es de un solo usuario.
 - **No hace cotizaciones** ni aprueba precios, contratos o pagos.
 - **El puntaje no está calibrado** con ventas reales. Sus pesos son un punto de partida.
 

@@ -5,7 +5,7 @@
 ## Resumen
 | Etapa | Qué es | Dónde corre | Datos | Costo |
 |---|---|---|---|---|
-| **1A · Ensayo con túnel** | `portal.mastertechg.com` abre el Growth OS que corre en el computador de Andrés, detrás de Cloudflare Access | Computador de Andrés (debe estar encendido) | Solo ficticios | USD 0 |
+| **1A · Portal con túnel** | `portal.mastertechg.com` abre el Growth OS que corre en el computador de Andrés, detrás de Cloudflare Access | Computador de Andrés (debe estar encendido) | Reales, cifrados en el computador | USD 0 |
 | **1B · Portal en la nube** | Mismo portal, 24/7, en Cloudflare Workers con base de datos D1 | Cloudflare | Ficticios, luego reales | USD 0 para empezar; USD 5/mes si se superan los límites gratuitos |
 | **2 · Producción** | Datos reales de prospectos, respaldos y revisión legal | Cloudflare | Reales | Según uso |
 
@@ -23,7 +23,7 @@
 
 **Defensa extra en el código.** En modo portal, el servidor rechaza (403) cualquier solicitud que no traiga la firma válida de Cloudflare Access, incluida la página principal. Si algo queda mal configurado en Cloudflare, el portal no se abre en vez de quedar expuesto.
 
-**Límites de esta etapa:** solo datos ficticios (el programa lo exige), el portal funciona mientras tu computador y la terminal estén encendidos, y las sesiones se cierran al reiniciar.
+**Límites de esta etapa:** el portal funciona mientras tu computador y la terminal estén encendidos, y las sesiones se cierran al reiniciar. Con datos reales, la base queda cifrada en tu computador con tu frase de cifrado; quien entra por el portal ve solo lo que su rol permite.
 
 Los nombres de los menús de Cloudflare cambian a veces; si algo no calza, busca el equivalente.
 
@@ -56,9 +56,9 @@ Los nombres de los menús de Cloudflare cambian a veces; si algo no calza, busca
 ### 5. Iniciar Growth OS en modo portal
 En la terminal, desde la carpeta del repositorio:
 ```powershell
-powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -Sintetico -ConCuentas -Puerto 4315 -Portal portal.mastertechg.com -AccessEquipo mastertech -AccessAud PEGA_AQUI_EL_AUD
+powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -ConCuentas -Puerto 4315 -Portal portal.mastertechg.com -AccessEquipo mastertech -AccessAud PEGA_AQUI_EL_AUD
 ```
-Puedes agregar `-GeminiGratuito` como siempre.
+Te pedirá la frase de cifrado de los datos reales. Puedes agregar `-GeminiGratuito` como siempre. Para un ensayo con datos ficticios, agrega `-Sintetico`.
 
 ### 6. Probar
 1. Abre `https://portal.mastertechg.com`: debe pedir tu correo y un código de Cloudflare.

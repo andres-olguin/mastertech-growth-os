@@ -28,7 +28,7 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
   export --out archivo.csv|.json [--ids a,b] [--min-score N] [--top N]
   draft <id> [--gemini]            Borrador para revisión humana (no se envía)
   stage <id> <etapa> [--note t]    Etapas: ${STAGES.join(", ")}
-  serve [--port 4310] [--team]     Interfaz local (solo 127.0.0.1); --team: demo independiente con cuentas
+  serve [--port 4310] [--team] [--real]  Interfaz local (solo 127.0.0.1); --team: cuentas por rol (demo, o datos reales cifrados con --real)
         [--public-host portal.mastertechg.com --access-team EQUIPO --access-aud AUD]
                                    Con --team: portal vía Cloudflare Tunnel; exige JWT válido de Cloudflare Access en cada solicitud
   webaudit [<id>] [--limit N]      Análisis web no intrusivo (1 petición/sitio, respeta robots.txt); "?" = inferencia
@@ -40,15 +40,15 @@ const HELP = `Uso: node cli.mjs <comando> [opciones]   (--db archivo; --real = m
 export async function main(argv, { out = console.log, now = new Date() } = {}) {
   const { pos, opt } = parseArgs(argv); const cmd = pos[0];
   if(opt.team){
-    if(cmd!=="serve"||opt.real||opt.db)throw Error("--team es exclusivo de serve sintético con base privada independiente.");
-    const home=dirname(defaultRealPath());const file=join(home,"team-demo.json"),accounts=join(home,"team-accounts.json"),lock=join(home,"team-demo.lock");
+    if(cmd!=="serve"||opt.db)throw Error("--team es exclusivo de serve (base privada independiente).");const realTeam=!!opt.real;
+    const home=dirname(defaultRealPath());const file=join(home,"team-demo.json"),accounts=join(home,realTeam?"team-accounts-real.json":"team-accounts.json"),lock=join(home,realTeam?"team-real.lock":"team-demo.lock");
     assertExportOutsideGit(file);mkdirSync(home,{recursive:true});
     let fd;try{fd=openSync(lock,"wx",0o600)}catch{throw Error("Ya existe un bloqueo de Growth OS equipo. Cierre la instancia anterior; no elimine el bloqueo sin verificar el PID.")} 
     writeFileSync(fd,String(process.pid));closeSync(fd);
     let released=false;const release=()=>{if(released)return;released=true;try{unlinkSync(lock)}catch{}};process.once("exit",release);
     try{
-     const teamStore=openStore({path:file});
-     if(!existsSync(file)){const d=teamStore.load();importRows(d,parseCsv(readFileSync(new URL("./data/synthetic.csv",import.meta.url),"utf8")));teamStore.save(d)}
+     const teamStore=realTeam?openStore({real:true,env:process.env}):openStore({path:file});
+     if(!realTeam&&!existsSync(file)){const d=teamStore.load();importRows(d,parseCsv(readFileSync(new URL("./data/synthetic.csv",import.meta.url),"utf8")));teamStore.save(d)}
      const {createTeamAuth}=await import("./team-auth.mjs");const auth=createTeamAuth({file:accounts});
      let access=null;const portal=opt["public-host"];
      if(portal||opt["access-team"]||opt["access-aud"]){
@@ -59,7 +59,7 @@ export async function main(argv, { out = console.log, now = new Date() } = {}) {
      const {createApp}=await import("./server.mjs");const app=createApp({store:teamStore,auth,access});
      const port=await app.listen(Number(opt.port||4310));
      if(access)out("Growth OS equipo publicado SOLO a través de Cloudflare Access: https://"+access.publicHost+"/  (equipo "+access.teamDomain+"; el túnel debe apuntar a http://localhost:"+port+")");
-     else out("Growth OS equipo (SOLO DEMO LOCAL): http://127.0.0.1:"+port+"/");
+     else out(realTeam?"Growth OS equipo con DATOS REALES (cifrados en este computador): http://127.0.0.1:"+port+"/":"Growth OS equipo (SOLO DEMO LOCAL): http://127.0.0.1:"+port+"/");
      if(auth.needsSetup)out("Código de inicialización CEO (válido en este proceso; no compartir): "+auth.bootstrapCode);
      const stop=()=>{app.close().finally(()=>{release();process.exit(0)})};process.once("SIGINT",stop);process.once("SIGTERM",stop);
      await new Promise(()=>{});

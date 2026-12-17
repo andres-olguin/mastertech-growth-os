@@ -70,6 +70,11 @@ La API controla estos permisos en cada solicitud y scope por propietario, no sol
 - Los datos iniciales se refrescan con nueva investigación solo mientras nadie los haya editado en la aplicación.
 - 91/91 pruebas (incluye logos servidos y rutas no permitidas); QA visual de las tres páginas sin logos rotos.
 
+### P0.5 — Datos reales con cuentas y búsqueda en OpenStreetMap (17-12-2026)
+- Las cuentas por rol funcionan con la base real cifrada (`serve --team --real`; en PowerShell, `-ConCuentas` sin `-Sintetico`). Cuentas separadas de la demo (`team-accounts-real.json`); la base real sigue cifrada, fuera de Git y con su frase de cifrado.
+- `discover.mjs`: búsqueda de negocios reales por comuna y rubro en Overpass (OpenStreetMap), con filtro por sitio web, agente identificable, máximo 150 resultados, pausa de 20 s entre búsquedas y atribución ODbL. Solo en modo real; el adaptador osm descarta teléfonos y correos. Las que no tienen sitio quedan marcadas para verificar.
+- QA en navegador real detectó y corrigió un error del campo de comuna (`list` es de solo lectura). 94/94 pruebas.
+
 ### Validación y siguientes pasos
 - 84/84 pruebas Node v24.24.0; test de integración HTTP del ciclo de cuentas, roles, ámbito del comercial, campos financieros, revocación/sesión, rechazo de modo real y colisión de puerto; ejecución del script UI contra API real usando DOM mínimo. No se ejecutó PowerShell, navegador real/móvil ni Gemini real en esta entrega.
 - Antes de acceso remoto: elegir identidad gestionada con invitaciones por email, MFA y recuperación; migrar a PostgreSQL con aislamiento de organizaciones y filas, auditoría durable, HTTPS/cookies Secure, backups/restauración, límites por usuario, pruebas multi-tenant y revisión de seguridad; entorno staging separado y aprobación CEO. MasterTech, Gran Royal y Resonance tendrán organizaciones independientes. No desplegar el laboratorio.

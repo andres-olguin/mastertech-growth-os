@@ -67,9 +67,13 @@ test("cuentas: bootstrap, invitación única, RBAC, alcance por propietario, fin
  await post("/api/auth/logout",{},ceo.cookie);assert.equal((await req("/api/status",undefined,ceo.cookie)).status,401);
  }finally{await app.close();rmSync(dir,{recursive:true,force:true})}
 });
-test("cuentas de demo no pueden habilitarse con datos reales ni rutas Git",()=>{
+test("cuentas con datos reales: solo sobre la base cifrada y nunca dentro de un repositorio Git",()=>{
  const dir=mkdtempSync(join(tmpdir(),"growth-team-"));try{
- const auth=createTeamAuth({file:join(dir,"accounts.json")});assert.throws(()=>createApp({store:{mode:"real"},auth}),/sintética/);
+ const env={MI_PASSPHRASE:"frase-de-prueba-larga"};
+ assert.throws(()=>openStore({real:true,path:new URL("../.data/real.json",import.meta.url).pathname,env}),/Git/);
+ assert.throws(()=>openStore({real:true,path:join(dir,"r.json"),env:{MI_PASSPHRASE:"corta"}}),/MI_PASSPHRASE/);
+ const auth=createTeamAuth({file:join(dir,"accounts.json")});const store=openStore({real:true,path:join(dir,"r.json"),env});
+ assert.doesNotThrow(()=>createApp({store,auth}));
  }finally{rmSync(dir,{recursive:true,force:true})}
 });
 test("puerto ocupado devuelve rechazo en lugar de abrir una instancia fantasma",async()=>{
