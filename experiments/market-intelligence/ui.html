@@ -391,6 +391,7 @@ async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if
  const g=id=>$("#"+id).value;const assignees=S.teamMode&&can("assign")?(await J("/api/team")).users.filter(u=>u.active&&["ceo","coo","seller"].includes(u.role)):[];if(version!==renderVersion||sel!==id)return;
  const owner=h("select",{},h("option",{value:"",selected:!c.ownerId},"Sin asignar"),assignees.map(u=>h("option",{value:u.id,selected:c.ownerId===u.id},u.name+" · "+u.roleLabel)));
  const profile=c.web?.summary?.publicProfile||null;
+ const googleQuery=[c.name,c.city!=="sin_dato"?c.city:"",c.country!=="sin_dato"?c.country:""].filter(Boolean).join(" ");
  const external=(label,url)=>url?h("a",{href:url,target:"_blank",rel:"noopener noreferrer",referrerPolicy:"no-referrer"},label):null;
  const imageArea=h("div",{class:"research-photo"});
  const originalImage=profile?.imageUrl?h("button",{onclick:()=>replace(imageArea,
@@ -400,6 +401,7 @@ async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if
  const verifiedNeeds=c.needs.filter(n=>c.needMeta?.[n]?.source==="webaudit");
  const researchCard=h("section",{class:"card",id:"research-card"},
    h("h3",{},"Investigación pública · fuentes verificables"),
+   h("div",{class:"research-links"},external("Buscar en Google (manual)","https://www.google.com/search?q="+encodeURIComponent(googleQuery)),external("Buscar en Google Maps (manual)","https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(googleQuery))),
    profile?h("div",{},
      profile.description?h("p",{class:"small"},profile.description):h("p",{class:"mut small"},"La portada no ofrece una descripción verificable."),
      h("div",{class:"research-links"},
