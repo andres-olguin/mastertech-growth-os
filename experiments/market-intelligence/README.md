@@ -19,20 +19,7 @@ powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts
 
 El programa solicitará una frase de cifrado de al menos 12 caracteres y abrirá `http://127.0.0.1:4315`. Al iniciar por primera vez, entrega un código de bootstrap para crear la cuenta de Dirección. La administración puede crear invitaciones individuales desde **Equipo**. Las cuentas persisten en una carpeta privada fuera de Git; **las sesiones no sobreviven a un reinicio** y los datos reales se guardan cifrados.
 
-También puede iniciarse directamente desde este directorio:
-
-```powershell
-$env:MI_PASSPHRASE = Read-Host "Frase de cifrado"
-node cli.mjs serve --team --real --port 4315
-Remove-Item Env:MI_PASSPHRASE
-```
-
-Los demás comandos de operación requieren `--real`. Ejemplos:
-
-```powershell
-node cli.mjs webaudit --real --limit 20
-node cli.mjs report --real
-```
+Los comandos avanzados del CLI requieren la variable `MI_PASSPHRASE` cargada de forma segura en el proceso y el indicador `--real`. Para evitar exponer secretos en el historial de PowerShell, usa el lanzador anterior para abrir la plataforma. No hace falta usar la terminal para operar prospectos desde la interfaz.
 
 **Nunca pegues una frase de cifrado o API key en el chat, terminal compartida o repositorio.** El arranque preferido es `iniciar.ps1`, que pide la frase sin mostrarla.
 
