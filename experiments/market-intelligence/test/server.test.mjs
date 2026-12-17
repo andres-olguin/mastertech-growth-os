@@ -79,3 +79,13 @@ test("recursos oficiales locales: favicon, logo, tipografía y manifest sin ampl
   const man = await (await get("/manifest.webmanifest")).json(); assert.equal(man.display,"standalone"); assert.equal(man.icons.length,2);
   assert.equal((await get("/brand/../server.mjs")).status,404); assert.equal((await get("/brand/no-existe")).status,404);
 });
+
+test("puntaje mostrado en listados tiene factores verificables", async () => {
+  const companies = await first("");
+  assert.ok(companies.length > 0);
+  for (const c of companies) {
+    assert.ok(Array.isArray(c.scoreFactors) && c.scoreFactors.length > 0);
+    assert.equal(c.scoreFactors.reduce((sum, f) => sum + f.points, 0), c.score);
+    assert.ok(c.scoreFactors.every(f => typeof f.factor === "string" && typeof f.reason === "string" && Number.isFinite(f.max)));
+  }
+});
