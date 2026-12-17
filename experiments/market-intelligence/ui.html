@@ -195,6 +195,14 @@ th{white-space:nowrap}td{overflow-wrap:normal}
 .ally-page.branded table{background:transparent}.ally-page.branded th{color:var(--b-primary)}
 @media(max-width:850px){.ap-grid{grid-template-columns:1fr}.ap-hero{flex-direction:column;align-items:flex-start}.ally-page.branded{padding:16px 14px}.ap-offer{grid-template-columns:1fr}}
 .discover-grid{display:grid;grid-template-columns:1.4fr 1.4fr 1.6fr minmax(170px,1fr);gap:10px;margin:10px 0}@media(max-width:850px){.discover-grid{grid-template-columns:1fr}}
+
+/* Evidencia comercial: enlaces oficiales, fotos con carga consentida y procedencia visible. */
+.research-links{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.research-links a{display:inline-flex;align-items:center;max-width:100%;overflow-wrap:anywhere;padding:7px 10px;border:1px solid #355578;background:#102848;color:#a7e2ff;text-decoration:none;border-radius:9px;font-size:12px}
+.research-links a:hover,.research-links a:focus-visible{border-color:var(--ac);text-decoration:underline}
+.research-photo{margin-top:10px}.research-photo figure{margin:8px 0 0}
+.research-photo img{width:100%;height:auto;max-height:280px;object-fit:contain;background:#08132a;border:1px solid var(--line);border-radius:10px}
+.research-photo figcaption{color:var(--mut);font-size:11px;margin-top:5px}
 </style></head><body>
 <header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>MasterTech OS</h1><div class="small mut">Comercial · Growth OS</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><div id="account" hidden></div></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
 <script nonce="{{NONCE}}">
@@ -382,12 +390,40 @@ async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if
  const al=can("alliances")?await J("/api/partners"):null;
  const g=id=>$("#"+id).value;const assignees=S.teamMode&&can("assign")?(await J("/api/team")).users.filter(u=>u.active&&["ceo","coo","seller"].includes(u.role)):[];if(version!==renderVersion||sel!==id)return;
  const owner=h("select",{},h("option",{value:"",selected:!c.ownerId},"Sin asignar"),assignees.map(u=>h("option",{value:u.id,selected:c.ownerId===u.id},u.name+" · "+u.roleLabel)));
+ const profile=c.web?.summary?.publicProfile||null;
+ const external=(label,url)=>url?h("a",{href:url,target:"_blank",rel:"noopener noreferrer",referrerPolicy:"no-referrer"},label):null;
+ const imageArea=h("div",{class:"research-photo"});
+ const originalImage=profile?.imageUrl?h("button",{onclick:()=>replace(imageArea,
+   h("figure",{},h("img",{src:profile.imageUrl,alt:"Imagen publicada en el sitio web de "+c.name,loading:"lazy",referrerPolicy:"no-referrer"}),
+     h("figcaption",{},"Imagen procedente de la web oficial consultada. Derechos de reutilización no verificados; solo referencia interna.")))},
+   "Mostrar imagen del sitio"):null;
+ const verifiedNeeds=c.needs.filter(n=>c.needMeta?.[n]?.source==="webaudit");
+ const researchCard=h("section",{class:"card",id:"research-card"},
+   h("h3",{},"Investigación pública · fuentes verificables"),
+   profile?h("div",{},
+     profile.description?h("p",{class:"small"},profile.description):h("p",{class:"mut small"},"La portada no ofrece una descripción verificable."),
+     h("div",{class:"research-links"},
+       external("Abrir sitio oficial",profile.sourceUrl),
+       external("Página de contacto",profile.contactUrl),
+       ...profile.socialLinks.map(x=>external(friendly(x.network),x.url))),
+     originalImage,imageArea,
+     h("p",{class:"mut small"},"Fuente: "+(profile.sourceUrl||"no disponible")+" · consulta "+(c.web.auditedAt||"").slice(0,16).replace("T"," ")+
+       ". Los enlaces se encontraron en la portada; no se ha verificado la titularidad de las redes ni los derechos de las imágenes.")
+   :h("p",{class:"mut small"},"Todavía no hay investigación del sitio oficial. Utiliza «Analizar sitio web» para obtener datos observables; si la empresa no tiene web, no se inventarán."),
+   h("h3",{},"Por qué podría ser un cliente objetivo"),
+   verifiedNeeds.length?verifiedNeeds.map(n=>h("div",{class:"small fac"},
+     h("b",{},friendly(n)+" "),kindB(c.needMeta[n].kind),
+     h("div",{class:"mut"},c.needMeta[n].evidence||"Sin evidencia adicional"))):
+     h("p",{class:"mut small"},"Todavía no hay hallazgos web comprobados que justifiquen una oferta. El puntaje inicial es una hipótesis comercial, no una prueba de necesidad."),
+   h("p",{class:"mut small"},"No se realiza contacto automático. Usa «Cómo contactar» y «Etapa y seguimiento» para documentar una gestión autorizada.")
+ );
  replace(side,
   h("div",{class:"detail-heading"},h("h2",{},c.name),h("button",{"aria-label":"Cerrar ficha",onclick:()=>{sel=null;cur=null;render()}},"Volver")),
   h("div",{class:"mut small detail-meta"},[place(c),c.industry!=="sin_dato"?friendly(c.industry):"",c.size!=="sin_dato"?friendly(c.size):"",c.domain].filter(Boolean).join(" · ")),
   h("div",{class:"detail-badges"},stageChip(c.stage),scoreCell({score:sc.score,priority:sc.priority,confidence:sc.confidence})),
   can("edit")?h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:()=>$("#draft-card").scrollIntoView({block:"start"})},"Preparar borrador")):null,
   allyCard(c,al),
+  researchCard,
   S.teamMode&&can("assign")?h("div",{class:"card"},h("h3",{},"Responsable"),h("div",{class:"row2"},owner,h("button",{onclick:act(()=>J("/api/company/"+c.id+"/assign",{ownerId:owner.value}))},"Asignar"))):null,
   h("div",{class:"card"},h("h3",{},"Por qué tiene "+sc.score+" puntos"),h("p",{class:"small mut"},"Prioridad "+friendly(sc.priority).toLowerCase()+" · confianza "+sc.confidence+"% (la parte del puntaje que no depende de suposiciones). No mide intención de compra."),sc.factors.map(bx)),
   h("div",{class:"card",id:"audit-card"},h("h3",{},"Necesidades detectadas"),Object.keys(c.needMeta||{}).length||c.needs.length?c.needs.map(n=>h("div",{class:"small fac"},h("b",{},friendly(n)+" "),kindB(c.needMeta?.[n]?.kind||"declarado"),h("div",{class:"mut"},c.needMeta?.[n]?.evidence||""))):h("span",{class:"mut small"},"sin necesidades registradas"),
