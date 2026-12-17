@@ -149,6 +149,9 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     persist(); if(auth)auth.record(user,"company."+mm[2],id); return send(200,{ok:true,company:summaryFor(c,user)});
   }
   const server = createServer(async (req, res) => {
+    // Intranet privada: que ningún buscador la indexe (la página pública de acceso vive en mastertechg.com).
+    res.setHeader("x-robots-tag", "noindex, nofollow, noarchive");
+    if (req.method === "GET" && (req.url || "").split("?")[0] === "/robots.txt") { res.writeHead(200, { "content-type": "text/plain; charset=utf-8" }); return res.end("User-agent: *\nDisallow: /\n"); }
     const host = (req.headers.host || ""); const okHost = [`127.0.0.1:${port}`, `localhost:${port}`].includes(host) || (!!access && host === access.publicHost);
     if (!okHost) { res.writeHead(403); return res.end("host no permitido"); }
     // Modo portal: TODA solicitud debe venir de Cloudflare Access con JWT válido, también la página y los recursos de marca.

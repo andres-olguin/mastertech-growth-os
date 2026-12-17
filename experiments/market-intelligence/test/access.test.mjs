@@ -70,3 +70,12 @@ test("portal: sin JWT de Access no entrega nada; con JWT funciona, acepta el ori
     assert.equal(setup.status, 200, setup.text); assert.match(String(setup.headers["set-cookie"]), /HttpOnly/); assert.match(String(setup.headers["set-cookie"]), /; Secure/);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("la intranet nunca es indexable: X-Robots-Tag, meta robots y robots.txt", async () => {
+  const { openStore } = await import("../storage.mjs"); const { mkdtempSync } = await import("node:fs"); const { tmpdir } = await import("node:os"); const { join: j } = await import("node:path");
+  const app = createApp({ store: openStore({ path: j(mkdtempSync(j(tmpdir(), "mi-robots-")), "db.json") }), env: {} }); const port = await app.listen();
+  try {
+    const home = await fetch(`http://127.0.0.1:${port}/`); assert.match(home.headers.get("x-robots-tag"), /noindex/); assert.match(await home.text(), /name="robots" content="noindex/);
+    const rb = await fetch(`http://127.0.0.1:${port}/robots.txt`); assert.equal(rb.status, 200); assert.match(await rb.text(), /Disallow: \//);
+  } finally { await app.close(); }
+});
