@@ -25,6 +25,9 @@ const BRAND = new Map([
   ["mastertech-m-v1-192.png", "image/png"],
   ["mastertech-m-v1-512.png", "image/png"],
   ["montserrat-latin-var.woff2", "font/woff2"],
+  ["partner-gran-royal.png", "image/png"],
+  ["partner-resonance-solutions.png", "image/png"],
+  ["partner-resonance-reels.png", "image/png"],
 ]);
 const MANIFEST = { name: "MasterTech Growth OS", short_name: "Growth OS", lang: "es", start_url: "/", scope: "/", display: "standalone", background_color: "#071229", theme_color: "#071229",
   icons: [192, 512].map(n => ({ src: "/brand/mastertech-m-v1-"+n+".png", sizes: n+"x"+n, type: "image/png", purpose: "any" })) };

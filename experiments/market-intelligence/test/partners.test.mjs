@@ -17,8 +17,25 @@ test("alianzas: siembra Gran Royal, Resonance Solutions y Resonance Reels marcad
   const db = demoDb(); const p = ensurePartners(db);
   assert.deepEqual(Object.keys(p), ["gran-royal", "resonance-solutions", "resonance-reels"]);
   for (const x of Object.values(p)) { assert.equal(x.needsReview, true); assert.equal(x.agreement, "por_definir"); assert.equal(x.contact, ""); }
-  assert.equal(p["resonance-reels"].focus, "");
+  assert.ok(p["resonance-reels"].focus.includes("reels")); // perfil público investigado, sin acuerdos inventados
   const again = ensurePartners(db); assert.equal(again, p); // no se resiembra
+});
+
+test("alianzas: la investigación refresca solo aliados no editados; cada aliado trae marca y perfil con fuentes", () => {
+  const db = demoDb(); ensurePartners(db);
+  db.partners["resonance-reels"].focus = "texto viejo";
+  upsertPartner(db, { id: "gran-royal", focus: "Escrito por Andrés" }, { by: "andres" });
+  ensurePartners(db);
+  assert.notEqual(db.partners["resonance-reels"].focus, "texto viejo");
+  assert.equal(db.partners["gran-royal"].focus, "Escrito por Andrés");
+  const o = partnerOverview(db, Object.values(db.companies));
+  for (const id of ["gran-royal", "resonance-solutions", "resonance-reels"]) {
+    const x = o.partners.find(p => p.id === id);
+    assert.match(x.brand.logo, /^\/brand\/partner-[a-z-]+\.png$/); assert.match(x.brand.primary, /^#[0-9a-f]{6}$/);
+    assert.ok(x.profile.sources.length >= 1 && x.profile.reviewed);
+  }
+  upsertPartner(db, { name: "Aliado Nuevo" });
+  const n = partnerOverview(db, []).partners.find(p => p.id === "aliado-nuevo"); assert.equal(n.brand, null); assert.equal(n.profile, null);
 });
 
 test("alianzas: edición valida campos, derivación exige aliado activo y necesidad, el estado guarda historial", () => {
@@ -53,6 +70,9 @@ test("alianzas HTTP: Dirección edita, Operaciones deriva, el vendedor no ve ali
     const as = async role => { const inv = await (await req("/api/team/invite", { role }, ceo)).json(); return login(await req("/api/auth/claim", { code: inv.code, username: role + "1", name: role, password: PASSWORD })); };
     const coo = await as("coo"), seller = await as("seller"), hr = await as("hr");
     assert.equal((await req("/api/partners")).status, 401);
+    for (const f of ["partner-gran-royal.png", "partner-resonance-solutions.png", "partner-resonance-reels.png"]) {
+      const r = await req("/brand/" + f); assert.equal(r.status, 200); assert.equal(r.headers.get("content-type"), "image/png"); }
+    assert.equal((await req("/brand/partners.mjs")).status, 404); // solo recursos permitidos
     for (const c of [seller, hr]) assert.equal((await req("/api/partners", undefined, c)).status, 403);
     const ov = await (await req("/api/partners", undefined, coo)).json(); assert.equal(ov.partners.length, 3);
     assert.equal((await req("/api/partners", { id: "gran-royal", agreement: "acuerdo_escrito" }, coo)).status, 403);

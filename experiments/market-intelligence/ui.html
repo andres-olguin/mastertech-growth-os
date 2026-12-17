@@ -167,6 +167,33 @@ th{white-space:nowrap}td{overflow-wrap:normal}
 .ally-edit textarea{width:100%;background:#071229;color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font:inherit;resize:vertical}
 .refs{display:grid;gap:8px;margin:6px 0 12px}.ref select{min-width:130px;flex:none}.ref{display:flex;justify-content:space-between;gap:12px;align-items:center;background:#0d1d3f;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
 .ally-form{display:grid;gap:8px}
+
+/* Página dedicada de cada aliado, con su identidad visual */
+.ally-logo{border-radius:50%;flex:none;object-fit:cover;display:block;background:#000}
+.ally-initials{display:grid;place-items:center;background:#16406e;color:#e6f3ff;font:700 16px/1 var(--display)}
+.ally-id{flex:1;min-width:0}.ally-name{background:none;border:0;padding:0;min-height:0;color:inherit;font:700 17px/1.25 var(--display);text-align:left;cursor:pointer}.ally-name:hover{text-decoration:underline}
+.ally-top{align-items:center}.ally.has-brand{border-top:3px solid var(--b-primary)}
+.ally-page{border-radius:18px;padding:0 0 8px}
+.ally-page.branded{background:var(--b-bg);color:var(--b-text);padding:20px 22px 26px;border:1px solid color-mix(in srgb,var(--b-primary) 35%,transparent)}
+.ap-back{margin-bottom:10px}.ally-page.branded .ap-back{color:var(--b-accent)}
+.ap-hero{display:flex;gap:20px;align-items:center;padding:6px 0 20px;border-bottom:1px solid color-mix(in srgb,var(--b-primary,#2a3c5c) 40%,transparent);margin-bottom:18px}
+.ap-hero h2{margin:0 0 4px;font-size:clamp(26px,3vw,36px)}.ap-hero p{margin:0 0 10px;opacity:.9}
+.ally-page.serif .ap-hero h2,.ally-page.serif .ap-sec h3{font-family:"Cormorant Garamond","Cormorant",Georgia,"Times New Roman",serif;letter-spacing:.3px;color:var(--b-primary)}
+.ally-page.serif .ap-hero h2{font-size:clamp(30px,3.4vw,42px);font-weight:600}
+.ally-page.sans .ap-hero h2 span,.ally-page.sans .ap-sec h3{color:var(--b-text)}.ally-page.sans .ap-sec h3::before{content:"";display:inline-block;width:4px;height:16px;background:var(--b-primary);border-radius:2px;margin-right:8px;vertical-align:-2px}
+.ap-chips{display:flex;flex-wrap:wrap;gap:8px}.ap-chip{font-size:12.5px;border-radius:999px;padding:4px 10px;background:color-mix(in srgb,var(--b-surface,#16243f) 80%,transparent);border:1px solid color-mix(in srgb,var(--b-primary,#2a3c5c) 45%,transparent)}
+.ap-chip a,.ap-sources a{color:var(--b-accent,#8cddf8)}
+.ap-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(260px,1fr);gap:18px}.ap-col{display:grid;gap:16px;align-content:start}
+.ap-sec{background:var(--b-surface,#0a1838);border:1px solid color-mix(in srgb,var(--b-primary,#2a3c5c) 28%,transparent);border-radius:14px;padding:16px 18px}
+.ap-sec h3{margin:0 0 10px;font-size:17px}.ap-sec p{margin:0 0 8px}.ap-sec ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
+.ap-offer{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;margin:8px 0;font-size:14px}.ap-offer dt{font-weight:700;color:var(--b-primary,#8cddf8)}.ap-offer dd{margin:0}
+.ap-muted{font-size:12.5px;opacity:.75}
+.ap-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:8px}
+.ap-plan{display:grid;gap:4px;padding:12px;border-radius:12px;background:color-mix(in srgb,var(--b-bg,#071229) 70%,#000);border:1px solid color-mix(in srgb,var(--b-primary,#2a3c5c) 40%,transparent)}
+.ap-plan span{font-size:12.5px;opacity:.8}.ap-plan strong{color:var(--b-accent,#8cddf8);font-size:18px}
+.ally-page.branded button:not(.link-btn){background:transparent;border:1px solid var(--b-primary);color:var(--b-text)}.ally-page.branded button:not(.link-btn):hover{background:var(--b-primary);color:var(--b-bg)}
+.ally-page.branded table{background:transparent}.ally-page.branded th{color:var(--b-primary)}
+@media(max-width:850px){.ap-grid{grid-template-columns:1fr}.ap-hero{flex-direction:column;align-items:flex-start}.ally-page.branded{padding:16px 14px}.ap-offer{grid-template-columns:1fr}}
 </style></head><body>
 <header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>Growth OS</h1><div class="small mut">Inteligencia comercial</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><div id="account" hidden></div></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
 <script nonce="{{NONCE}}">
@@ -182,7 +209,7 @@ let flashTimer=null;
 const clearFlash=()=>{const m=$("#msg");if(m)m.replaceChildren()};
 const flash=(t,err)=>{const m=$("#msg");const box=h("div",{class:"msg"+(err?" err":""),role:err?"alert":"status"},h("span",{},t),h("button",{type:"button","aria-label":"Cerrar aviso",onclick:clearFlash},"×"));m.replaceChildren(box);if(flashTimer)clearTimeout(flashTimer);flashTimer=setTimeout(()=>{if(m.firstChild===box)clearFlash()},err?9000:4000)};
 const guard=f=>async(...a)=>{try{return await f(...a)}catch(e){flash(e.message,true)}};
-let S={},tab="home",sel=null,checked=new Set(),F={},jump=null;
+let S={},tab="home",sel=null,checked=new Set(),F={},jump=null,allyId=null,editAlly=null;
 const TABS=[["reg","Registrar prospecto","register","nuevo"],["home","Mi día","portfolio","Comercial"],["prio","Prioridades","portfolio","Comercial"],["emp","Empresas","portfolio","Comercial"],["board","Embudo","portfolio","Comercial"],["seg","Seguimientos","edit","Comercial"],["cob","Cobros posibles","finance","Comercial"],["ali","Alianzas","alliances","Ecosistema"],["imp","Importar","import","Datos"],["team","Equipo","team","Administración"],["audit","Auditoría","audit","Administración"],["settings","Configuración","settings","Administración"]];
 const can=p=>!S.teamMode||S.permissions?.includes(p);
 const allowedTab=([k,l,p])=>k==="team"?S.teamMode&&(can("team")||can("directory")):k==="audit"||k==="reg"?S.teamMode&&can(p):can(p);
@@ -216,7 +243,7 @@ function showLogin(type){const name=h("input",{placeholder:"Nombre visible",auto
  h("form",{onsubmit:guard(async e=>{e.preventDefault();submit.disabled=true;try{await J("/api/auth/"+type,{name:name.value,username:username.value,password:password.value,code:code.value});password.value="";code.value="";tab="home";clearFlash();await init()}finally{submit.disabled=false}})},!isLogin?h("label",{},"Nombre",name):null,h("label",{},"Usuario",username),h("label",{},"Contraseña",password),!isLogin?h("label",{},"Código",code):null,submit),
  type!=="setup"?h("button",{class:"auth-switch",onclick:()=>showLogin(isLogin?"claim":"login")},isLogin?"Tengo una invitación":"Volver al inicio de sesión"):null))}
 function nav(){const out=[];let group=null;for(const [k,l,,g] of TABS.filter(allowedTab)){if(g!=="nuevo"&&g!==group){group=g;out.push(h("div",{class:"nav-group"},g))}
-  out.push(h("button",{class:(g==="nuevo"?"new-btn ":"")+(tab===k?"on":""),"aria-current":tab===k?"page":"false",onclick:()=>{clearFlash();tab=k;sel=null;cur=null;render()}},l))}
+  out.push(h("button",{class:(g==="nuevo"?"new-btn ":"")+(tab===k?"on":""),"aria-current":tab===k?"page":"false",onclick:()=>{clearFlash();tab=k;sel=null;cur=null;allyId=null;render()}},l))}
  $("#tabs").replaceChildren(...out)}
 let renderVersion=0;
 const render=guard(async()=>{const version=++renderVersion;nav();const v=$("#view"),side=$("#side"),split=!!sel;$("#main").className=split?"split":"";side.hidden=!split;if(!split){replace(side,);cur=null}
@@ -226,7 +253,7 @@ const render=guard(async()=>{const version=++renderVersion;nav();const v=$("#vie
  if(split){try{await vDetail(false,version);if(version===renderVersion){if(window.matchMedia("(max-width: 850px)").matches)side.scrollIntoView({block:"start"});if(jump){const target=$("#"+jump);jump=null;if(target)target.scrollIntoView({block:"start"})}}}catch(e){if(version===renderVersion){replace(side,h("div",{class:"msg err",role:"alert"},"No se pudo abrir la ficha: "+e.message),h("button",{onclick:()=>{sel=null;render()}},"Volver al listado"),h("button",{onclick:render},"Reintentar"))}}}
 });
 function labelTables(root){for(const table of root.querySelectorAll("table")){const labels=[...table.querySelectorAll("thead th")].map(x=>x.textContent);for(const tr of table.querySelectorAll("tbody tr"))[...tr.children].forEach((td,i)=>td.setAttribute("data-label",labels[i]||""))}}
-const go=k=>{clearFlash();tab=k;sel=null;cur=null;render()};
+const go=k=>{clearFlash();tab=k;sel=null;cur=null;allyId=null;render()};
 const vHome=async v=>{const [d,p,f,c,al]=await Promise.all([J("/api/companies"),J("/api/priority"),can("edit")?J("/api/followups?due="+S.today):[],can("finance")?J("/api/cobros"):null,can("alliances")?J("/api/partners"):null]);const pName=id=>al?.partners.find(x=>x.id===id)?.name||id;const metric=(label,value,action,k)=>h("div",{class:"metric"},h("span",{},label),h("strong",{},value),action?h("button",{onclick:()=>go(k)},action):null);
  const day=new Date().toLocaleDateString("es-CL",{weekday:"long",day:"numeric",month:"long"});
  replace(v,h("section",{class:"hero"},h("h2",{},"Hola, "+(S.user?.name?.split(" ")[0]||"Andrés")),h("p",{},friendly(day)+" · Tu día en MasterTech")),
@@ -287,7 +314,29 @@ const allyCard=(c,al)=>{if(!al)return null;const active=al.partners.filter(p=>p.
   refs.length?h("div",{class:"refs"},refs.map(r=>h("div",{class:"ref"},h("div",{},h("b",{},pn(r.partnerId)),h("span",{class:"mut small"}," · "+al.directions[r.direction]),h("div",{class:"small"},r.need+(r.note?" · "+r.note:"")),h("div",{class:"mut small"},new Date(r.at).toLocaleDateString("es-CL")+" · @"+r.by)),
    h("select",{"aria-label":"Estado de la derivación",onchange:e=>act(()=>J("/api/company/"+c.id+"/referral-status",{id:r.id,status:e.target.value}))()},Object.entries(al.states).map(([k,l])=>h("option",{value:k,selected:k===r.status},l)))))):null,
   active.length?h("div",{class:"ally-form"},h("div",{class:"row2"},partner,dir),need,note,h("button",{class:"pri",onclick:act(()=>J("/api/company/"+c.id+"/referral",{partnerId:partner.value,direction:dir.value,need:need.value,note:note.value}))},"Registrar derivación")):h("p",{class:"mut small"},"No hay aliados activos."))};
-const vAli=async v=>{const al=await J("/api/partners");const admin=can("alliances_admin");const ps=al.partners;const editor=h("div");
+const extLink=(label,url)=>h("a",{href:url,target:"_blank",rel:"noopener noreferrer"},label);
+const allyLogo=(p,size)=>p.brand?h("img",{class:"ally-logo",src:p.brand.logo,alt:"Logo de "+p.name,width:size,height:size}):h("span",{class:"ally-logo ally-initials",style:"width:"+size+"px;height:"+size+"px"},p.name.split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase());
+const brandVars=b=>b?"--b-bg:"+b.bg+";--b-surface:"+b.surface+";--b-primary:"+b.primary+";--b-accent:"+b.accent+";--b-text:"+b.text:"";
+const vAllyPage=async(v,id)=>{const al=await J("/api/partners");const p=al.partners.find(x=>x.id===id);if(!p){allyId=null;return vAli(v)}
+ const pr=p.profile,b=p.brand,admin=can("alliances_admin");const refs=al.referrals.filter(r=>r.partnerId===p.id);
+ const sec=(title,...kids)=>h("section",{class:"ap-sec"},h("h3",{},title),...kids);
+ replace(v,h("div",{class:"ally-page"+(b?" branded "+(b.font==="serif"?"serif":"sans"):""),style:brandVars(b)},
+  h("button",{class:"link-btn ap-back",onclick:()=>{allyId=null;render()}},"← Todas las alianzas"),
+  h("div",{class:"ap-hero"},allyLogo(p,104),h("div",{class:"ap-hero-txt"},h("h2",{},p.name),h("p",{},pr?.tagline||p.focus||"Perfil por completar"),
+   h("div",{class:"ap-chips"},h("span",{class:"ap-chip"},al.relations[p.relation]),h("span",{class:"agr "+p.agreement},al.agreements[p.agreement]),...(pr?.presence||[]).map(([k,t,u])=>h("span",{class:"ap-chip"},k+": ",extLink(t,u)))))),
+  h("div",{class:"ap-grid"},
+   h("div",{class:"ap-col"},
+    pr?sec("Qué hacen",h("p",{},pr.summary),h("dl",{class:"ap-offer"},pr.offer.flatMap(([k,t])=>[h("dt",{},k),h("dd",{},t)])),h("p",{class:"ap-muted"},h("b",{},"Cobertura: "),pr.coverage)):sec("Qué hacen",h("p",{},p.focus||"Por completar.")),
+    pr?.plans?sec("Planes publicados",h("div",{class:"ap-plans"},pr.plans.map(([n,d,price])=>h("div",{class:"ap-plan"},h("b",{},n),h("span",{},d),h("strong",{},price)))),h("p",{class:"ap-muted"},pr.plansNote)):null,
+    sec("Relación con MasterTech",h("dl",{class:"ap-offer"},[["Aporta a MasterTech",p.contributes],["Recibe de MasterTech",p.receives],["Contraparte",p.contact],["Servicios",p.services.join(" · ")]].filter(x=>x[1]).flatMap(([k,t])=>[h("dt",{},k),h("dd",{},t)])),
+     p.rules?h("div",{class:"rules"},h("b",{},"Reglas: "),p.rules):null,p.needsReview?h("div",{class:"todo"},"Confirma el estado del acuerdo, qué aporta cada parte y la contraparte con «Editar»."):null,
+     admin?h("div",{class:"row2 tight"},h("button",{onclick:()=>{allyId=null;editAlly=p.id;render()}},"Editar")):null),
+    sec("Derivaciones con "+p.name,refs.length?h("table",{},head("Fecha","Empresa","Tipo","Qué se deriva","Estado"),h("tbody",{},refs.map(r=>h("tr",{class:"row",onclick:()=>{sel=r.companyId;jump="ally-card";render()}},h("td",{style:"white-space:nowrap"},new Date(r.at).toLocaleDateString("es-CL",{day:"numeric",month:"short"})),h("td",{},h("b",{},r.companyName)),h("td",{},al.directions[r.direction]),h("td",{},r.need),h("td",{},h("span",{class:"refst "+r.status},al.states[r.status])))))):h("p",{class:"ap-muted"},"Aún no hay derivaciones. Se registran desde la ficha de cada empresa."))),
+   h("div",{class:"ap-col ap-side"},
+    pr?sec("Lo que encontramos",h("ul",{},pr.facts.map(f=>h("li",{},f)))):null,
+    pr?sec("Ideas para conversar",h("ul",{},pr.ideas.map(f=>h("li",{},f))),h("p",{class:"ap-muted"},"Sugerencias del análisis, no acuerdos.")):null,
+    pr?sec("Fuentes",h("ul",{class:"ap-sources"},pr.sources.map(([t,u])=>h("li",{},extLink(t,u)))),h("p",{class:"ap-muted"},"Revisado el "+pr.reviewed.split("-").reverse().join("-")+". Instagram no permite lectura automática: se usaron capturas públicas.")):sec("Investigación",h("p",{class:"ap-muted"},"Este aliado aún no tiene un perfil investigado."))))))};
+const vAli=async v=>{if(allyId)return vAllyPage(v,allyId);const al=await J("/api/partners");const admin=can("alliances_admin");const ps=al.partners;const editor=h("div");
  const metric=(l,n)=>h("div",{class:"metric"},h("span",{},l),h("strong",{},String(n)));
  const form=p=>{const f={};const field=(k,l,val,ta)=>{f[k]=h(ta?"textarea":"input",{value:val||"",placeholder:l,rows:ta?2:undefined});return h("label",{},l,f[k])};
   const pick=(k,l,dict,val)=>{f[k]=h("select",{},Object.entries(dict).map(([a,b])=>h("option",{value:a,selected:a===val},b)));return h("label",{},l,f[k])};
@@ -295,14 +344,15 @@ const vAli=async v=>{const al=await J("/api/partners");const admin=can("alliance
    field("focus","Qué hace",p?.focus,true),field("contributes","Qué aporta a MasterTech",p?.contributes,true),field("receives","Qué le aporta MasterTech",p?.receives,true),field("services","Servicios que ofrece (separados por coma)",(p?.services||[]).join(", ")),field("rules","Reglas de colaboración (reparto de clientes, exclusividades, atribución)",p?.rules,true),
    h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:guard(async()=>{await J("/api/partners",{id:p?.id,...Object.fromEntries(Object.entries(f).map(([k,e])=>[k,e.value]))});flash("Aliado guardado");render()})},"Guardar"),h("button",{onclick:()=>editor.replaceChildren()},"Cancelar")))};
  const open=p=>{editor.replaceChildren(form(p));editor.scrollIntoView({block:"start"})};
- const card=p=>h("article",{class:"ally"+(p.active?"":" off")},h("div",{class:"ally-top"},h("div",{},h("h3",{},p.name),h("div",{class:"mut small"},[al.relations[p.relation],p.region,p.website].filter(Boolean).join(" · "))),h("span",{class:"agr "+p.agreement},al.agreements[p.agreement])),
+ const card=p=>h("article",{class:"ally"+(p.active?"":" off")+(p.brand?" has-brand":""),style:brandVars(p.brand)},h("div",{class:"ally-top"},allyLogo(p,52),h("div",{class:"ally-id"},h("button",{class:"ally-name",onclick:()=>{allyId=p.id;render()}},p.name),h("div",{class:"mut small"},[al.relations[p.relation],p.region,p.website].filter(Boolean).join(" · "))),h("span",{class:"agr "+p.agreement},al.agreements[p.agreement])),
   p.needsReview||!p.focus?h("div",{class:"todo"},"Por completar: confirma qué hace, qué aporta y el estado del acuerdo."):null,
   p.focus?h("p",{class:"ally-focus"},p.focus):null,
   p.contributes||p.receives?h("dl",{},p.contributes?[h("dt",{},"Aporta a MasterTech"),h("dd",{},p.contributes)]:null,p.receives?[h("dt",{},"Recibe de MasterTech"),h("dd",{},p.receives)]:null):null,
   p.services.length?h("div",{class:"svc"},p.services.map(s=>h("span",{class:"b"},s))):null,
   p.rules?h("div",{class:"rules"},h("b",{},"Reglas: "),p.rules):null,
   p.contact?h("div",{class:"mut small"},"Contraparte: "+p.contact):null,
-  h("div",{class:"ally-foot"},h("span",{class:"mut small"},p.stats.total+(p.stats.total===1?" derivación · ":" derivaciones · ")+p.stats.activas+(p.stats.activas===1?" activa · ":" activas · ")+p.stats.ganadas+(p.stats.ganadas===1?" ganada":" ganadas")),admin?h("button",{onclick:()=>open(p)},"Editar"):null));
+  h("div",{class:"ally-foot"},h("span",{class:"mut small"},p.stats.total+(p.stats.total===1?" derivación · ":" derivaciones · ")+p.stats.activas+(p.stats.activas===1?" activa · ":" activas · ")+p.stats.ganadas+(p.stats.ganadas===1?" ganada":" ganadas")),h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:()=>{allyId=p.id;render()}},"Ver página"),admin?h("button",{onclick:()=>open(p)},"Editar"):null)));
+ if(editAlly){const target=ps.find(x=>x.id===editAlly);editAlly=null;if(target)setTimeout(()=>open(target),0)}
  const live=al.referrals.filter(r=>!["ganada","perdida"].includes(r.status));
  replace(v,pageHead("Alianzas","Aliados del ecosistema MasterTech: qué hace cada uno, qué nos aportamos y las empresas que nos derivamos. Registro interno: los aliados no ven estos datos."),
   h("section",{class:"metrics"},metric("Aliados activos",ps.filter(p=>p.active).length),metric("Derivaciones activas",live.length),metric("Derivadas a aliados",al.referrals.filter(r=>r.direction==="a_aliado").length),metric("Recibidas de aliados",al.referrals.filter(r=>r.direction==="desde_aliado").length)),

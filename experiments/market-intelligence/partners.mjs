@@ -7,14 +7,61 @@ export const RELATIONS = Object.freeze({ aliado: "Aliado estratégico", cliente_
 export const DIRECTIONS = Object.freeze({ a_aliado: "MasterTech deriva al aliado", desde_aliado: "El aliado deriva a MasterTech", conjunta: "Propuesta conjunta" });
 export const REFERRAL_STATES = Object.freeze({ propuesta: "Propuesta", aceptada: "Aceptada", en_curso: "En curso", ganada: "Ganada", perdida: "Perdida" });
 
-// Datos iniciales mínimos y públicos; el resto se completa y confirma en la aplicación (needsReview).
+// Identidad visual de cada aliado (logo y colores tomados de sus perfiles públicos). Solo presentación.
+export const BRANDS = Object.freeze({
+  "gran-royal": { logo: "/brand/partner-gran-royal.png", bg: "#0a0806", surface: "#16120c", primary: "#c8a05d", accent: "#f2d078", text: "#f3ebdd", font: "serif" },
+  "resonance-solutions": { logo: "/brand/partner-resonance-solutions.png", bg: "#111214", surface: "#1b1c20", primary: "#c62b32", accent: "#e55869", text: "#f4f4f5", font: "sans" },
+  "resonance-reels": { logo: "/brand/partner-resonance-reels.png", bg: "#111214", surface: "#1b1c20", primary: "#c93236", accent: "#e5484d", text: "#f4f4f5", font: "sans" }
+});
+
+// Perfil público investigado (fuentes abiertas, con fecha). Es información de referencia, no acuerdos.
+export const PROFILES = Object.freeze({
+  "gran-royal": { reviewed: "2026-12-16",
+    tagline: "Producción integral de eventos · Región de Valparaíso",
+    summary: "Productora de eventos con producción integral, banquetería de autor, montaje y coordinación en terreno. Se presenta como una oferta de alta gama, con discreción, cercanía y coordinación anticipada.",
+    offer: [["Eventos empresariales", "Brunch corporativo desde 10 personas, coffee break, seminarios, congresos y fiestas de fin de año (con solicitud formal de propuesta)."],
+            ["Eventos familiares", "Matrimonios, graduaciones, cumpleaños y bautizos (cotización por WhatsApp)."],
+            ["Servicios", "Gastronomía y banquetería (coctelería, coffee break, tablas gourmet), montaje y ambientación, coordinación en terreno."]],
+    coverage: "Región de Valparaíso, sujeto a factibilidad: Viña del Mar, Valparaíso, Concón, Quilpué, Villa Alemana, Limache, Olmué, Quillota y Los Andes. No anunciar otras regiones.",
+    presence: [["Sitio", "granroyal.cl", "https://granroyal.cl"], ["Instagram", "@granroyalproducciones · 256 seguidores", "https://www.instagram.com/granroyalproducciones"]],
+    facts: ["En Instagram destaca «Más de 10 años de experiencia y compromiso».", "El sitio tiene secciones de galería, salones de eventos, opiniones de clientes y «Únete al Staff»."],
+    ideas: ["Derivar a Gran Royal las empresas de la cartera que organizan fin de año, seminarios o coffee break.", "Ofrecer a sus clientes corporativos piezas digitales de MasterTech (landing del evento, inscripción, fotos y reels).", "Medir en Growth OS cuántas derivaciones llegan y se ganan en ambas direcciones."],
+    sources: [["granroyal.cl", "https://granroyal.cl"], ["Instagram @granroyalproducciones (captura del 16-12-2026)", "https://www.instagram.com/granroyalproducciones"]] },
+  "resonance-solutions": { reviewed: "2026-12-16",
+    tagline: "Webs y apps · Placilla, Valparaíso",
+    summary: "Desarrollo de páginas web, tiendas online y apps para negocios que quieren vender más, más automatización y soporte informático.",
+    offer: [["Desarrollo", "Páginas web, tiendas online y apps."], ["Operación", "Automatización y soporte informático."]],
+    coverage: "Placilla, Valparaíso (según su perfil).",
+    presence: [["Instagram", "@resonancesolutions.cl · 24 seguidores", "https://www.instagram.com/resonancesolutions.cl"]],
+    facts: ["Destacados del perfil: Servicios, Contacto, Cómo trabaja, Pagos y Proyectos.", "Usa la misma línea de WhatsApp que Resonance Reels: todo indica que es el mismo equipo.", "No se encontró sitio web propio ni resultados en buscadores (16-12-2026)."],
+    ideas: ["Sus servicios centrales coinciden con MasterTech Technology: acordar por escrito cómo se reparten clientes antes de derivar.", "Posible socio de capacidad: subcontratar desarrollo en peaks de demanda, con calidad y plazos acordados.", "Coordinar con Resonance Reels como una sola conversación, ya que comparten equipo."],
+    sources: [["Instagram @resonancesolutions.cl (captura del 16-12-2026)", "https://www.instagram.com/resonancesolutions.cl"]] },
+  "resonance-reels": { reviewed: "2026-12-16",
+    tagline: "Productora de reels para negocios locales · Placilla · Valparaíso · Viña",
+    summary: "Reels para locales con la marca del cliente: la idea, el montaje, la música y los textos. Planes mensuales; en los planes Vitrina y Total pueden además gestionar el Instagram del cliente.",
+    offer: [["Producción", "Reels y piezas gráficas con la marca del negocio."], ["Gestión de redes", "Publicación en Instagram por el cliente (adicional en Vitrina y Total)."]],
+    plans: [["Doble", "Hasta 2 reels al mes · solo videos", "$59.990 CLP"], ["Vitrina", "Hasta 5 reels al mes", "$99.990 CLP"], ["Total", "Hasta 10 reels al mes · recomendado", "$169.990 CLP"], ["Gestión de redes", "Adicional en Vitrina y Total", "+ $149.990 CLP"]],
+    plansNote: "Precios publicados por mes, IVA incluido (16-12-2026).",
+    coverage: "Placilla, Valparaíso y Viña del Mar (según su perfil).",
+    presence: [["Instagram", "@resonancereels · 11 seguidores", "https://www.instagram.com/resonancereels"]],
+    facts: ["Destacados del perfil: Portafolio, Cómo funciona, Planes y Contacto.", "Su portafolio muestra piezas para «Don Filo» (barbería), «Fogón» y «Bruma» (café); no se pudo verificar si son clientes reales o ejemplos.", "Usa la misma línea de WhatsApp que Resonance Solutions."],
+    ideas: ["Complemento natural de una web de MasterTech: el cliente que estrena sitio necesita contenido para redes.", "Se cruza con las divisiones Media, Creative y Marketing de MasterTech: definir quién ofrece reels y gestión de redes a cada cliente.", "Sus precios públicos sirven de referencia para no competir por precio entre aliados."],
+    sources: [["Instagram @resonancereels (captura del 16-12-2026)", "https://www.instagram.com/resonancereels"]] }
+});
+
+// Datos iniciales editables; se refrescan mientras nadie los haya editado en la aplicación.
 export const SEED_PARTNERS = Object.freeze([
   { id: "gran-royal", name: "Gran Royal Producciones", relation: "cliente_aliado", website: "granroyal.cl", region: "Región de Valparaíso",
-    focus: "Producción de eventos y banquetería.", contributes: "", receives: "Sitio web, marketing digital y prospección B2B.", services: ["Eventos corporativos", "Banquetería", "Producción de eventos"] },
+    focus: "Producción integral de eventos: banquetería de autor, montaje y coordinación en terreno.", contributes: "",
+    receives: "Sitio web granroyal.cl, marketing digital, campañas en Meta y prospección B2B.",
+    services: ["Eventos corporativos", "Coffee break", "Banquetería y coctelería", "Matrimonios", "Graduaciones", "Montaje y ambientación"] },
   { id: "resonance-solutions", name: "Resonance Solutions", relation: "aliado", website: "", region: "Placilla, Valparaíso",
-    focus: "Desarrollo web, apps y automatización.", contributes: "", receives: "", services: ["Desarrollo web", "Apps", "Automatización"],
+    focus: "Páginas web, tiendas online, apps, automatización y soporte informático.", contributes: "", receives: "",
+    services: ["Páginas web", "Tiendas online", "Apps", "Automatización", "Soporte informático"],
     rules: "Ofrecen servicios parecidos a los de MasterTech: definir por escrito cómo se reparten clientes y proyectos para no competir entre aliados." },
-  { id: "resonance-reels", name: "Resonance Reels", relation: "aliado", website: "", region: "", focus: "", contributes: "", receives: "", services: [] }
+  { id: "resonance-reels", name: "Resonance Reels", relation: "aliado", website: "", region: "Placilla · Valparaíso · Viña",
+    focus: "Productora de reels para negocios locales, con planes mensuales y gestión de Instagram opcional.", contributes: "", receives: "",
+    services: ["Reels para negocios", "Imágenes con marca", "Gestión de Instagram"] }
 ]);
 
 const str = (v, max = 400) => { if (v == null) return ""; if (typeof v !== "string" && typeof v !== "number") throw Error("Campo inválido."); return String(v).trim().slice(0, max); };
@@ -25,6 +72,8 @@ export function ensurePartners(db) {
   if (!db.partners || typeof db.partners !== "object") {
     db.partners = Object.fromEntries(SEED_PARTNERS.map(p => [p.id, { contact: "", rules: "", agreement: "por_definir", active: true, ...structuredClone(p), needsReview: true, updatedAt: null, updatedBy: null }]));
   }
+  // Refresca los datos iniciales que nadie ha editado (p. ej. tras una nueva investigación).
+  for (const seed of SEED_PARTNERS) { const cur = db.partners[seed.id]; if (cur && !cur.updatedBy) Object.assign(cur, structuredClone(seed)); }
   return db.partners;
 }
 
@@ -67,7 +116,7 @@ export function partnerOverview(db, companies) {
   ensurePartners(db);
   const refs = companies.flatMap(c => (c.referrals || []).map(r => ({ ...r, companyId: c.id, companyName: c.name })));
   const partners = Object.values(db.partners).map(p => { const mine = refs.filter(r => r.partnerId === p.id);
-    return { ...p, stats: { total: mine.length, activas: mine.filter(r => !["ganada", "perdida"].includes(r.status)).length, ganadas: mine.filter(r => r.status === "ganada").length,
+    return { ...p, brand: BRANDS[p.id] || null, profile: PROFILES[p.id] || null, stats: { total: mine.length, activas: mine.filter(r => !["ganada", "perdida"].includes(r.status)).length, ganadas: mine.filter(r => r.status === "ganada").length,
       haciaAliado: mine.filter(r => r.direction === "a_aliado").length, desdeAliado: mine.filter(r => r.direction === "desde_aliado").length } }; });
   return { partners, referrals: refs.sort((a, b) => b.at.localeCompare(a.at)), agreements: AGREEMENTS, relations: RELATIONS, directions: DIRECTIONS, states: REFERRAL_STATES };
 }
