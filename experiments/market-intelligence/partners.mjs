@@ -123,7 +123,7 @@ export function partnerOverview(db, companies) {
   ensurePartners(db);
   const refs = companies.flatMap(c => (c.referrals || []).map(r => ({ ...r, companyId: c.id, companyName: c.name })));
   const partners = Object.values(db.partners).map(p => { const mine = refs.filter(r => r.partnerId === p.id);
-    return { ...p, brand: BRANDS[p.id] || null, profile: PROFILES[p.id] || null, stats: { total: mine.length, activas: mine.filter(r => !["ganada", "perdida"].includes(r.status)).length, ganadas: mine.filter(r => r.status === "ganada").length,
+    return { ...p, brand: BRANDS[p.id] || null, profile: db.mode === "real" ? null : PROFILES[p.id] || null, stats: { total: mine.length, activas: mine.filter(r => !["ganada", "perdida"].includes(r.status)).length, ganadas: mine.filter(r => r.status === "ganada").length,
       haciaAliado: mine.filter(r => r.direction === "a_aliado").length, desdeAliado: mine.filter(r => r.direction === "desde_aliado").length } }; });
   return { partners, referrals: refs.sort((a, b) => b.at.localeCompare(a.at)), agreements: AGREEMENTS, relations: RELATIONS, directions: DIRECTIONS, states: REFERRAL_STATES };
 }
