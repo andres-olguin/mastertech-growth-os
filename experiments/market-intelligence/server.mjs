@@ -115,7 +115,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     if(p==="/api/register"){
       if(!auth)return send(404,{error:"Use importar en modo local."});requirePermission(user,"register");
       const clean={};for(const k of ["nombre","sitio_web","pais","region","ciudad","industria","empleados","necesidades"]){if(typeof b[k]!=="string"&&typeof b[k]!=="number"&&b[k]!==undefined)return send(400,{error:"Campo inválido."});clean[k]=String(b[k]??"").slice(0,250)}
-      clean.fuente="csv_manual";clean.nota="Registro manual desde MasterTech OS; verificar la empresa y la fuente antes del contacto.";const candidate=structuredClone(db);const r=importRows(candidate,[clean],{now:now()});
+      clean.fuente=db.mode==="real"?"csv_manual":"sintetico";clean.nota="Registro manual desde MasterTech OS; verificar la empresa y la fuente antes del contacto.";const candidate=structuredClone(db);const r=importRows(candidate,[clean],{now:now()});
       if(r.added!==1||r.rejected.length)return send(409,{error:"No se pudo registrar: datos insuficientes o empresa duplicada."});
       const c=Object.values(candidate.companies).find(c=>!Object.hasOwn(db.companies,c.id));c.ownerId=user.id;c.registeredBy=user.id;db.companies=candidate.companies;db.events=candidate.events;persist();auth.record(user,"company.register",c.id);return send(201,summaryFor(c,user));
     }
