@@ -1,10 +1,16 @@
 // Descubrimiento de empresas reales en OpenStreetMap (Overpass API) por comuna y rubro.
 // Solo etiquetas de empresa (nombre, rubro, sitio web, ciudad); el adaptador osm descarta teléfonos y correos.
-// Datos © colaboradores de OpenStreetMap (ODbL 1.0): uso interno, sin republicar la base. Respeta la política de uso de Overpass
-// (agente identificable, una consulta a la vez, límite de resultados).
+// Datos © colaboradores de OpenStreetMap (ODbL 1.0): uso interno, sin republicar la base.
+// Servidores Overpass públicos que admiten uso por aplicaciones (wiki OSM, revisado 17-12-2026). No se usa overpass-api.de:
+// su política desaconseja el uso desde aplicaciones y el uso comercial. Agente identificable, una consulta a la vez,
+// límite de resultados y respaldo automático al siguiente servidor si uno está saturado o caído.
 import { osm } from "./adapters.mjs";
 
-export const OVERPASS_URL = "https://overpass-api.de/api/interpreter";
+export const OVERPASS_ENDPOINTS = Object.freeze([
+  "https://overpass.private.coffee/api/interpreter",   // global, sin límite de solicitudes
+  "https://ovp.dresel.systems/api-sa/interpreter",      // Sudamérica, 4 consultas simultáneas por IP
+  "https://maps.vk.com/osm/tools/overpass/api/interpreter" // global, sin límite informado
+]);
 export const OSM_ATTRIBUTION = "Datos © colaboradores de OpenStreetMap (ODbL)";
 export const CATEGORIES = Object.freeze({
   todas: { label: "Todos los rubros", filters: ['["shop"]', '["office"]', '["craft"]', '["amenity"~"^(restaurant|cafe|fast_food|bar|pub|ice_cream|dentist|clinic|doctors|pharmacy|veterinary)$"]', '["tourism"~"^(hotel|hostel|guest_house|motel|apartment)$"]', '["healthcare"]'] },
@@ -32,15 +38,20 @@ export function buildOverpassQuery({ commune, category = "todas", website = "tod
     cat.filters.map(f => `nwr(area.a)["name"]${f}${web};`).join("") + `);out tags center ${n};`;
 }
 
-export async function discoverOsm({ commune, category = "todas", website = "todas", limit = 60, country = "CL", fetchImpl = globalThis.fetch, timeoutMs = 40000 } = {}) {
+export async function discoverOsm({ commune, category = "todas", website = "todas", limit = 60, country = "CL", fetchImpl = globalThis.fetch, timeoutMs = 35000, endpoints = OVERPASS_ENDPOINTS } = {}) {
   const query = buildOverpassQuery({ commune, category, website, limit });
-  let r;
-  try {
-    r = await fetchImpl(OVERPASS_URL, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "MasterTechGrowthOS/0.4 (contacto@mastertechg.com)" },
-      body: "data=" + encodeURIComponent(query), signal: AbortSignal.timeout(timeoutMs) });
-  } catch { throw Error("No se pudo conectar con OpenStreetMap. Revisa tu conexión e intenta de nuevo en un minuto."); }
-  if (r.status === 429 || r.status === 504) throw Error("OpenStreetMap está ocupado en este momento. Intenta de nuevo en uno o dos minutos.");
-  if (!r.ok) throw Error("OpenStreetMap respondió con un error (" + r.status + ").");
+  let r = null, last = "";
+  for (const url of endpoints) {
+    try {
+      r = await fetchImpl(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "MasterTechGrowthOS/0.5 (contacto@mastertechg.com)" },
+        body: "data=" + encodeURIComponent(query), signal: AbortSignal.timeout(timeoutMs) });
+    } catch { r = null; last = "conexión"; continue; }
+    if (r.ok) break;
+    if (r.status === 400) throw Error("La consulta no fue aceptada por OpenStreetMap. Revisa el nombre de la comuna.");
+    last = String(r.status); r = null; // 429, 5xx u otro: probar el siguiente servidor
+  }
+  if (!r) throw Error(last === "conexión" ? "No se pudo conectar con OpenStreetMap. Revisa tu conexión e intenta de nuevo en un minuto."
+    : "Los servidores de OpenStreetMap están ocupados (último error " + last + "). Intenta de nuevo en uno o dos minutos.");
   const text = await r.text();
   let rows;
   try { rows = osm(text, { country, source: "osm" }); } catch { throw Error("Respuesta de OpenStreetMap no válida."); }

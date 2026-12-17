@@ -29,11 +29,17 @@ test("consulta Overpass: comuna escapada, rubro y filtro de sitio web; rechaza e
 
 test("discoverOsm: agente identificable, sin teléfonos ni correos, marca las que no tienen sitio y traduce errores", async () => {
   const calls = []; const r = await discoverOsm({ commune: "Viña del Mar", fetchImpl: fakeFetch(calls) });
-  assert.equal(calls[0].url, "https://overpass-api.de/api/interpreter"); assert.match(calls[0].init.headers["user-agent"], /MasterTechGrowthOS/);
+  assert.equal(calls[0].url, "https://overpass.private.coffee/api/interpreter"); assert.match(calls[0].init.headers["user-agent"], /MasterTechGrowthOS/);
+  assert.ok(!calls.some(c => c.url.includes("overpass-api.de"))); // política: no apps ni uso comercial
   assert.equal(r.rows.length, 2); assert.match(r.attribution, /OpenStreetMap/);
   const txt = JSON.stringify(r.rows); assert.ok(!txt.includes("1111") && !txt.includes("dueno@"));
   const cafe = r.rows.find(x => x.nombre === "Café Sin Web"); assert.equal(cafe.ciudad, "Viña del Mar"); assert.match(cafe.nota, /no registra sitio web/);
-  await assert.rejects(discoverOsm({ commune: "Viña del Mar", fetchImpl: async () => ({ ok: false, status: 429 }) }), /ocupado/);
+  // Respaldo: si el primer servidor responde 502 y el segundo falla la conexión, usa el tercero.
+  const seq = []; let n = 0;
+  const flaky = async (url, init) => { seq.push(url); n++; if (n === 1) return { ok: false, status: 502 }; if (n === 2) throw Error("net"); return fakeFetch()(url, init); };
+  const rr = await discoverOsm({ commune: "Viña del Mar", fetchImpl: flaky }); assert.equal(rr.rows.length, 2); assert.equal(seq.length, 3); assert.equal(new Set(seq).size, 3);
+  await assert.rejects(discoverOsm({ commune: "Viña del Mar", fetchImpl: async () => ({ ok: false, status: 429 }) }), /ocupados \(último error 429\)/);
+  let tries = 0; await assert.rejects(discoverOsm({ commune: "Viña del Mar", fetchImpl: async () => { tries++; return { ok: false, status: 400 }; } }), /no fue aceptada/); assert.equal(tries, 1);
   await assert.rejects(discoverOsm({ commune: "Viña del Mar", fetchImpl: async () => { throw Error("net"); } }), /conectar/);
 });
 
