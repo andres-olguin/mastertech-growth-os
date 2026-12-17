@@ -94,3 +94,11 @@ test("auditoría corta redirecciones excesivas sin seguirlas indefinidamente", a
   assert.match(a.observations[0].evidencia,/Demasiadas redirecciones/);
   assert.ok(hits.filter(x=>x.startsWith("/loop")).length<=4);
 });
+
+test("el enlace visible a una pagina de contacto evita falso diagnostico de falta de contacto", () => {
+  const html='<html lang="es"><head><title>Ferretería local</title><meta name="viewport" content="width=device-width"></head>'
+    +'<body><h1>Servicios de ferretería</h1><a href="/contacto">Contacto</a></body></html>';
+  const report=analyzeHtml(html,{finalUrl:"https://empresa.example/"});
+  assert.ok(!report.observations.some(x=>x.id==="sin_contacto"));
+  assert.equal(report.summary.publicProfile.contactUrl,"https://empresa.example/contacto");
+});
