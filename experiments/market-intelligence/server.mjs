@@ -75,7 +75,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     const q = url.searchParams; const p = url.pathname; const m = req.method;
     const send = (code, obj, type = "application/json", extra = {}) => { res.writeHead(code, { "content-type": type + "; charset=utf-8", "cache-control": "no-store", "x-content-type-options": "nosniff", ...extra }); res.end(type === "application/json" ? JSON.stringify(obj) : obj); };
     if (m === "GET" && p === "/") { const nonce = randomBytes(12).toString("base64"); return send(200, html.replaceAll("{{NONCE}}", nonce).replaceAll("{{TOKEN}}", token), "text/html",
-      { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` }); }
+      { "content-security-policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https:; font-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` }); }
     if (m === "GET" && p === "/manifest.webmanifest") return send(200, JSON.stringify(MANIFEST), "application/manifest+json");
     if (m === "GET" && (p === "/favicon.ico" || p.startsWith("/brand/"))) {
       const name = p === "/favicon.ico" ? "mastertech-m-v1-32.png" : p.slice("/brand/".length);
