@@ -1,4 +1,10 @@
-# MasterTech Growth OS — Automatización y análisis comercial
+# MasterTech OS — Plataforma empresarial (módulo comercial Growth OS)
+
+> **Decisión de producto del 17-12-2026:** MasterTech OS es la futura intranet corporativa y plataforma empresarial unificada. **Growth OS es su módulo comercial**, no un producto separado. La arquitectura de integración, permisos, prioridades y límites está en [MasterTech OS — Plataforma unificada](docs/MASTERTECH_OS_UNIFIED_PLATFORM.md).
+>
+> **Estado real:** el repositorio contiene el sistema comercial experimental y componentes históricos; **la intranet completa todavía no está desarrollada ni desplegada**. El nombre técnico del repositorio se conserva temporalmente para no romper herramientas ni PR existentes.
+
+## Módulo comercial existente: Growth OS
 
 **Prototipo de ingeniería de MasterTech SpA** para gestionar ofertas, construir activos de campañas y clasificar oportunidades mediante un modelo de puntuación determinista. Se organiza como monorepositorio con API TypeScript/Express, Prisma y herramientas de ejecución locales.
 
