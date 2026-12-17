@@ -35,7 +35,7 @@ const MANIFEST = { name: "MasterTech Growth OS", short_name: "Growth OS", lang: 
 const MAX_BODY = 25 * 1024 * 1024;
 const FINAL = new Set(["ganado", "perdido", "no_contactar"]);
 const summary = c => ({ id: c.id, name: c.name, country: c.country, region: c.region, city: c.city, industry: c.industry, size: c.size, domain: c.domain, stage: c.stage,
-  score: c.scoring.score, priority: c.scoring.priority, confidence: c.scoring.confidence, services: c.scoring.services.map(s => s.service), doNotContact: c.doNotContact,
+  score: c.scoring.score, priority: c.scoring.priority, confidence: c.scoring.confidence, scoreFactors: c.scoring.factors.map(({ factor, points, max, reason }) => ({ factor, points, max, reason })), services: c.scoring.services.map(s => s.service), doNotContact: c.doNotContact,
   next: c.followups.filter(f => !f.done).map(f => f.date).sort()[0] || "", payDate: c.opp?.payDate || "", webAudited: !!c.web });
 
 export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false, auth = null, access = null } = {}) {
