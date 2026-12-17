@@ -366,9 +366,9 @@ const vAli=async v=>{if(allyId)return vAllyPage(v,allyId);const al=await J("/api
  if(editAlly){const target=ps.find(x=>x.id===editAlly);editAlly=null;if(target)setTimeout(()=>open(target),0)}
  const live=al.referrals.filter(r=>!["ganada","perdida"].includes(r.status));
  replace(v,pageHead("Alianzas","Aliados del ecosistema MasterTech: qué hace cada uno, qué nos aportamos y las empresas que nos derivamos. Registro interno: los aliados no ven estos datos."),
-  h("section",{class:"metrics"},metric("Aliados activos",ps.filter(p=>p.active).length),metric("Derivaciones activas",live.length),metric("Derivadas a aliados",al.referrals.filter(r=>r.direction==="a_aliado").length),metric("Recibidas de aliados",al.referrals.filter(r=>r.direction==="desde_aliado").length)),
+  h("section",{class:"metrics"},metric("Acuerdos escritos",ps.filter(p=>p.active&&p.agreement==="acuerdo_escrito"&&!p.needsReview).length),metric("Derivaciones activas",live.length),metric("Derivadas a aliados",al.referrals.filter(r=>r.direction==="a_aliado").length),metric("Recibidas de aliados",al.referrals.filter(r=>r.direction==="desde_aliado").length)),
   admin?h("div",{class:"row2 tight"},h("button",{class:"pri",onclick:()=>open(null)},"+ Agregar aliado")):null,editor,
-  h("div",{class:"allies"},ps.map(card)),
+  h("div",{class:"allies"},ps.length?ps.map(card):h("div",{class:"card empty"},"Todavía no hay alianzas verificadas. Registra una solo después de confirmar sus datos y el estado del acuerdo.")),
   h("h2",{class:"section-heading"},"Derivaciones"),
   al.referrals.length?h("table",{},head("Fecha","Empresa","Aliado","Tipo","Qué se deriva","Estado"),h("tbody",{},al.referrals.map(r=>h("tr",{class:"row",onclick:()=>{sel=r.companyId;jump="ally-card";render()}},h("td",{style:"white-space:nowrap"},new Date(r.at).toLocaleDateString("es-CL",{day:"numeric",month:"short"})),h("td",{},h("b",{},r.companyName)),h("td",{},ps.find(p=>p.id===r.partnerId)?.name||r.partnerId),h("td",{},al.directions[r.direction]),h("td",{},r.need),h("td",{},h("span",{class:"refst "+r.status},al.states[r.status]))))))
    :h("div",{class:"tasks empty"},"Aún no hay derivaciones. Se registran desde la ficha de cada empresa, en la tarjeta «Alianzas»."))};
