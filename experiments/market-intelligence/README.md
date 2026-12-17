@@ -7,34 +7,42 @@ Herramienta local (Node ≥ 20, **sin dependencias**) para identificar empresas 
 ## Portal Growth OS
 La primera interfaz de portal conserva el servidor local, con resumen, marca oficial, favicon, disposición responsive y manifest standalone. Ver [hoja de ruta y handoff](docs/PORTAL.md). No es todavía una app móvil distribuida ni un portal multiusuario remoto. Se corrigió la ficha vacía causada por la discrepancia `blockers` / `bloqueos`; la regresión se prueba ejecutando el script de la UI con DOM mínimo y API HTTP real, Gemini simulado.
 
-## Inicio rápido
-```bash
-cd experiments/market-intelligence
-npm test                                   # 84 pruebas
-node cli.mjs import data/synthetic.csv     # demo sintética
-node cli.mjs serve                         # interfaz en http://127.0.0.1:4310/
-```
+## Uso operativo: solo datos reales
 
-### Laboratorio de cuentas (solo datos sintéticos y local)
-Desde la raíz del repositorio en PowerShell:
+Desde el **17-12-2026**, el portal de MasterTech OS utiliza **únicamente cuentas individuales y una base comercial real cifrada**. Se ha retirado el arranque de demostración. Los datos sintéticos quedan exclusivamente como *fixtures* de pruebas técnicas aisladas; no se cargan al portal ni se consideran prospectos, alianzas, ingresos o actividades reales.
+
+Desde la raíz del repositorio, en PowerShell (Windows):
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -Sintetico -ConCuentas -Puerto 4315
-# Opcional: agregar -GeminiGratuito si ya guardó la clave y verificó que no hay facturación.
+powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -Puerto 4315
 ```
-Alternativa desde este directorio: `node cli.mjs serve --team --port 4315`.
-Copie el código de inicialización que muestra la terminal (no lo comparta) y cree su cuenta CEO en el portal. Desde Equipo genere invitaciones individuales de un solo uso por rol. La contraseña la elige cada usuario al activar su cuenta. Los usuarios no pueden acceder desde otros equipos: **no exponer este servicio a ninguna red**. La sesión se cierra al reiniciar el proceso; las cuentas y la base demo persisten fuera de Git. Cierre con Ctrl+C. Si quedó un bloqueo tras un cierre forzado, verifique primero el PID registrado en `team-demo.lock` y solo quite el bloqueo si ese proceso ya no existe.
 
-Ver [roles, seguridad, límites y handoff](docs/PORTAL.md). Suite local 16/12/2026: **84/84** con Node v24.24.0, incluyendo integración HTTP de permisos y flujo de cuentas en DOM mínimo. Sin prueba visual en navegador, sin ejecución de PowerShell en este entorno y sin llamadas reales a Gemini.
+El programa solicitará una frase de cifrado de al menos 12 caracteres y abrirá `http://127.0.0.1:4315`. Al iniciar por primera vez, entrega un código de bootstrap para crear la cuenta de Dirección. La administración puede crear invitaciones individuales desde **Equipo**. Las cuentas persisten en una carpeta privada fuera de Git; **las sesiones no sobreviven a un reinicio** y los datos reales se guardan cifrados.
 
-### Datos reales (modo `--real`)
+También puede iniciarse directamente desde este directorio:
+
 ```powershell
-$env:MI_PASSPHRASE = "frase-larga-de-12+-caracteres"   # solo en el entorno; nunca se guarda
-$env:MI_DATA_DIR   = "D:\privado\growth"               # opcional; por defecto %LOCALAPPDATA%\MasterTechGrowthOS
-node cli.mjs import C:\descargas\denue_jalisco.csv --adapter denue --real --limit 300
-node cli.mjs webaudit --real --limit 20                # 1 petición por sitio, respeta robots.txt
-node cli.mjs serve --real
+$env:MI_PASSPHRASE = Read-Host "Frase de cifrado"
+node cli.mjs serve --team --real --port 4315
+Remove-Item Env:MI_PASSPHRASE
 ```
-La base real es AES-256-GCM (scrypt), se **niega a escribirse dentro de un repositorio Git**, restringe permisos y guarda `.bak`. Las bases real y sintética no se mezclan (cada fuente declara su modo). **Pendiente de ti:** custodiar la frase y hacer respaldo del `.enc`.
+
+Los demás comandos de operación requieren `--real`. Ejemplos:
+
+```powershell
+node cli.mjs webaudit --real --limit 20
+node cli.mjs report --real
+```
+
+**Nunca pegues una frase de cifrado o API key en el chat, terminal compartida o repositorio.** El arranque preferido es `iniciar.ps1`, que pide la frase sin mostrarla.
+
+### Qué es funcional y qué falta
+
+Funciona localmente: registro e importación autorizada de empresas reales; búsqueda OpenStreetMap; análisis de sitio web limitado y no intrusivo; score heurístico explicado; borradores para revisión; etapas, seguimiento e invitaciones/roles locales. No hay envío automático de mensajes ni cierre de ventas.
+
+**No es una intranet compartida de producción**: aún faltan desplegar y validar un servidor siempre disponible, recuperación/MFA, pruebas completas de autorización y respaldo/restauración, monitoreo, UX responsive y módulos de proyectos/tareas/horarios/GitHub. El código tiene un modo experimental detrás de Cloudflare Access, pero **no se autoriza abrirlo a colaboradores con datos reales sin las comprobaciones exigidas**. No hay despliegue verificado en `ops.mastertechg.com`.
+
+Para pruebas automatizadas (sin operaciones comerciales): `npm test` dentro de `experiments/market-intelligence`. Las pruebas conservan fixtures ficticios aislados en carpetas temporales para evitar tocar la cartera real.
 
 ## Flujo diario sugerido
 1. **Importar** relaciones propias/referidos (`--adapter generic` con mapa de columnas) y/o una fuente abierta (`denue`, `ocds`, `osm`) → ver [docs/FUENTES.md](docs/FUENTES.md) para licencias y límites.
