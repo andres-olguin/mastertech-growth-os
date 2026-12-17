@@ -394,7 +394,7 @@ async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if
  const external=(label,url)=>url?h("a",{href:url,target:"_blank",rel:"noopener noreferrer",referrerPolicy:"no-referrer"},label):null;
  const imageArea=h("div",{class:"research-photo"});
  const originalImage=profile?.imageUrl?h("button",{onclick:()=>replace(imageArea,
-   h("figure",{},h("img",{src:profile.imageUrl,alt:"Imagen publicada en el sitio web de "+c.name,loading:"lazy",referrerPolicy:"no-referrer"}),
+   h("figure",{},h("img",{src:profile.imageUrl,alt:"Imagen publicada en el sitio web registrado para "+c.name,loading:"lazy",referrerPolicy:"no-referrer"}),
      h("figcaption",{},"Imagen procedente de la web oficial consultada. Derechos de reutilización no verificados; solo referencia interna.")))},
    "Mostrar imagen del sitio"):null;
  const verifiedNeeds=c.needs.filter(n=>c.needMeta?.[n]?.source==="webaudit");
@@ -403,13 +403,13 @@ async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if
    profile?h("div",{},
      profile.description?h("p",{class:"small"},profile.description):h("p",{class:"mut small"},"La portada no ofrece una descripción verificable."),
      h("div",{class:"research-links"},
-       external("Abrir sitio oficial",profile.sourceUrl),
-       external("Página de contacto",profile.contactUrl),
+       external("Abrir sitio registrado",profile.sourceUrl),
+       external("Contacto en el sitio",profile.contactUrl),
        ...profile.socialLinks.map(x=>external(friendly(x.network),x.url))),
      originalImage,imageArea,
      h("p",{class:"mut small"},"Fuente: "+(profile.sourceUrl||"no disponible")+" · consulta "+(c.web.auditedAt||"").slice(0,16).replace("T"," ")+
        ". Los enlaces se encontraron en la portada; no se ha verificado la titularidad de las redes ni los derechos de las imágenes."))
-   :h("p",{class:"mut small"},"Todavía no hay investigación del sitio oficial. Utiliza «Analizar sitio web» para obtener datos observables; si la empresa no tiene web, no se inventarán."),
+   :h("p",{class:"mut small"},"Todavía no hay investigación del sitio registrado. Utiliza «Analizar sitio web» para obtener datos observables del dominio registrado; si la empresa no tiene web, no se inventarán."),
    h("h3",{},"Por qué podría ser un cliente objetivo"),
    verifiedNeeds.length?verifiedNeeds.map(n=>h("div",{class:"small fac"},
      h("b",{},friendly(n)+" "),kindB(c.needMeta[n].kind),
