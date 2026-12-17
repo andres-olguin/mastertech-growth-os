@@ -97,3 +97,15 @@ test("alianzas HTTP: Dirección edita, Operaciones deriva, el vendedor no ve ali
     const saved = store.load(); assert.equal(saved.partners["gran-royal"].agreement, "conversacion"); assert.equal(saved.companies[company].referrals.length, 1);
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("modo real no introduce aliados ficticios ni sobreescribe fichas sin confirmar", () => {
+  const db = { mode: "real", companies: {}, events: [] };
+  assert.deepEqual(ensurePartners(db), {});
+  assert.deepEqual(partnerOverview(db, []).partners, []);
+  const confirmed = upsertPartner(db, { name: "Aliado verificado", agreement: "acuerdo_escrito", focus: "Acuerdo documentado" }, { by: "ceo" });
+  assert.equal(confirmed.name, "Aliado verificado");
+  assert.equal(partnerOverview(db, []).partners.length, 1);
+  db.partners["gran-royal"] = { ...structuredClone(ensurePartners({ companies: {} })["gran-royal"]), focus: "Actualización manual no corroborada" };
+  ensurePartners(db);
+  assert.equal(db.partners["gran-royal"].focus, "Actualización manual no corroborada");
+});
