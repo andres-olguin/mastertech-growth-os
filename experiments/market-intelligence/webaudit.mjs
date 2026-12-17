@@ -31,6 +31,54 @@ export function parseRobots(txt, ua = "mastertechgrowthos-audit") {
 const tag = (html, re) => (html.match(re) || [])[1];
 const attr = (t, a) => (t.match(new RegExp(`\\b${a}\\s*=\\s*("([^"]*)"|'([^']*)'|([^\\s>]+))`, "i")) || []).slice(2).find(x => x !== undefined);
 
+
+// Perfil descriptivo obtenido SOLAMENTE de la portada oficial visitada por auditSite.
+// No es una búsqueda general ni acredita propiedad de las redes, imágenes o enlaces.
+// No recolecta correos, teléfonos ni identidades de personas.
+const cleanPublicText = value => String(value || "").replace(/<[^>]+>/g," ")
+  .replace(/&(amp|quot|apos|lt|gt|nbsp);/gi, (_,n)=>({amp:"&",quot:'"',apos:"'",lt:"<",gt:">",nbsp:" "}[n.toLowerCase()]))
+  .replace(/\s+/g," ").trim().slice(0,450);
+const publicUrl = (value, base, onlySameOrigin = false) => {
+  try {
+    if (!value || !base) return null;
+    const u = new URL(String(value).replace(/&amp;/gi,"&"), base);
+    if (!["http:","https:"].includes(u.protocol) || u.username || u.password || u.href.length > 1000) return null;
+    if (onlySameOrigin && u.origin !== new URL(base).origin) return null;
+    return u.href;
+  } catch { return null; }
+};
+export function extractPublicProfile(html, { finalUrl = "" } = {}) {
+  const sourceUrl = publicUrl(finalUrl, finalUrl);
+  if (!sourceUrl) return {sourceUrl:null, description:"", imageUrl:null, contactUrl:null, socialLinks:[]};
+  const metas = String(html || "").match(/<meta\b[^>]*>/gi) || [];
+  const meta = (...names) => {
+    const m = metas.find(t => names.includes(String(attr(t,"property") || attr(t,"name") || "").toLowerCase()));
+    return m ? cleanPublicText(attr(m,"content")) : "";
+  };
+  const description = meta("description","og:description","twitter:description");
+  const rawImage = meta("og:image","twitter:image");
+  const img = publicUrl(rawImage, sourceUrl, true);
+  // No reproducir recursos de terceros, esquemas inseguros o imagenes sin HTTPS.
+  const imageUrl = img && new URL(img).protocol === "https:" ? img : null;
+  const socialHosts = {instagram:["instagram.com"],facebook:["facebook.com","fb.com"],linkedin:["linkedin.com"],tiktok:["tiktok.com"],youtube:["youtube.com","youtu.be"],x:["x.com","twitter.com"]};
+  const socialLinks = [], seen = new Set();
+  let contactUrl = null;
+  const anchors = String(html || "").match(/<a\b[^>]*>[\s\S]*?<\/a>/gi) || [];
+  for (const a of anchors.slice(0,300)) {
+    const url = publicUrl(attr(a,"href"), sourceUrl);
+    if (!url) continue;
+    const host = new URL(url).hostname.replace(/^www\./i,"").toLowerCase();
+    const network = Object.entries(socialHosts).find(([,hosts]) => hosts.some(h=>host===h || host.endsWith("."+h)))?.[0];
+    if (network && !seen.has(network) && socialLinks.length < 8) {
+      seen.add(network); socialLinks.push({network,url,sourceUrl});
+    }
+    const same = publicUrl(url, sourceUrl, true);
+    const label = cleanPublicText(a.replace(/^<a\b[^>]*>/i,"").replace(/<\/a>$/i,""));
+    if (!contactUrl && same && same!==sourceUrl && /(?:contact|contacto|contato|cotiz|presupuesto|reserv|agenda)/i.test(new URL(same).pathname+" "+label)) contactUrl=same;
+  }
+  return {sourceUrl,description,imageUrl,contactUrl,socialLinks};
+}
+
 export function analyzeHtml(html, { finalUrl, status = 200, ttfbMs = 0, totalMs = 0, headers = {}, industry = "", year = new Date().getFullYear() } = {}) {
   const obs = []; const add = (categoria, id, kind, evidencia, severidad, need) => obs.push({ categoria, id, kind, evidencia, severidad, need });
   const h = html || "";
@@ -67,7 +115,7 @@ export function analyzeHtml(html, { finalUrl, status = 200, ttfbMs = 0, totalMs 
   const years = [...h.matchAll(/(?:©|&copy;|copyright)\s*(?:\d{4}\s*[-–]\s*)?(\d{4})/gi)].map(m => Number(m[1])).filter(y => y > 1995 && y <= year);
   if (years.length && Math.max(...years) <= year - 3) add("contenido", "posible_desactualizado", "inferencia", `el pie indica © ${Math.max(...years)} (puede ser solo un texto sin actualizar)`, "baja", "sitio_desactualizado");
   const hsts = !!headers["strict-transport-security"]; if (finalUrl?.startsWith("https://") && !hsts) add("seguridad", "sin_hsts", "hecho", "sin cabecera Strict-Transport-Security", "baja");
-  return { observations: obs, summary: { title, platform, social, bytes, scripts, images: imgs.length, hasViewport: viewport, hasForm: form, status, ttfbMs, totalMs } };
+  return { observations: obs, summary: { title, platform, social, bytes, scripts, images: imgs.length, hasViewport: viewport, hasForm: form, status, ttfbMs, totalMs, publicProfile: extractPublicProfile(h,{finalUrl}) } };
 }
 
 export async function auditSite(url, { fetchImpl = globalThis.fetch, allowLocal = false, industry = "", now = new Date(), limits = LIMITS } = {}) {
