@@ -69,11 +69,18 @@ const slug = s => str(s, 80).toLowerCase().normalize("NFD").replace(/[\u0300-\u0
 const pick = (v, dict, field) => { if (!Object.hasOwn(dict, v)) throw Error(field + " inválido."); return v; };
 
 export function ensurePartners(db) {
-  if (!db.partners || typeof db.partners !== "object") {
-    db.partners = Object.fromEntries(SEED_PARTNERS.map(p => [p.id, { contact: "", rules: "", agreement: "por_definir", active: true, ...structuredClone(p), needsReview: true, updatedAt: null, updatedBy: null }]));
+  // Las fichas precargadas son material de demostración: jamás se crean automáticamente
+  // en una base real ni se reescriben registros reales a partir de perfiles públicos.
+  if (!db.partners || typeof db.partners !== "object" || Array.isArray(db.partners)) {
+    db.partners = db.mode === "real" ? {} : Object.fromEntries(SEED_PARTNERS.map(p => [p.id, { contact: "", rules: "", agreement: "por_definir", active: true, ...structuredClone(p), needsReview: true, updatedAt: null, updatedBy: null }]));
   }
-  // Refresca los datos iniciales que nadie ha editado (p. ej. tras una nueva investigación).
-  for (const seed of SEED_PARTNERS) { const cur = db.partners[seed.id]; if (cur && !cur.updatedBy) Object.assign(cur, structuredClone(seed)); }
+  if (db.mode !== "real") {
+    // Solo la demo refresca las fichas que nadie ha editado.
+    for (const seed of SEED_PARTNERS) {
+      const cur = db.partners[seed.id];
+      if (cur && !cur.updatedBy) Object.assign(cur, structuredClone(seed));
+    }
+  }
   return db.partners;
 }
 
