@@ -195,6 +195,16 @@ th{white-space:nowrap}td{overflow-wrap:normal}
 .ally-page.branded table{background:transparent}.ally-page.branded th{color:var(--b-primary)}
 @media(max-width:850px){.ap-grid{grid-template-columns:1fr}.ap-hero{flex-direction:column;align-items:flex-start}.ally-page.branded{padding:16px 14px}.ap-offer{grid-template-columns:1fr}}
 .discover-grid{display:grid;grid-template-columns:1.4fr 1.4fr 1.6fr minmax(170px,1fr);gap:10px;margin:10px 0}@media(max-width:850px){.discover-grid{grid-template-columns:1fr}}
+
+/* Correcciones de navegación y columna de etapa: revisión de UX del 17-12-2026. */
+.new-menu{margin:0 0 8px}
+.new-menu>summary{list-style:none;cursor:pointer;padding:10px 12px;border-radius:9px;text-align:center;font-weight:750;background:var(--ac);color:#04132b}
+.new-menu>summary::-webkit-details-marker{display:none}
+.new-menu>summary:focus-visible{outline:3px solid var(--ac);outline-offset:3px}
+.new-options{display:grid;gap:4px;margin:5px 0 4px;padding:5px;background:#101f40;border:1px solid var(--line);border-radius:10px}
+.sidebar .new-options button{width:100%;text-align:left;white-space:nowrap}
+.stage-col{min-width:132px;width:132px;white-space:nowrap}
+@media(max-width:720px){.stage-col{min-width:0;width:auto}}
 </style></head><body>
 <header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>Growth OS</h1><div class="small mut">Inteligencia comercial</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><div id="account" hidden></div></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
 <script nonce="{{NONCE}}">
@@ -211,7 +221,7 @@ const clearFlash=()=>{const m=$("#msg");if(m)m.replaceChildren()};
 const flash=(t,err)=>{const m=$("#msg");const box=h("div",{class:"msg"+(err?" err":""),role:err?"alert":"status"},h("span",{},t),h("button",{type:"button","aria-label":"Cerrar aviso",onclick:clearFlash},"×"));m.replaceChildren(box);if(flashTimer)clearTimeout(flashTimer);flashTimer=setTimeout(()=>{if(m.firstChild===box)clearFlash()},err?9000:4000)};
 const guard=f=>async(...a)=>{try{return await f(...a)}catch(e){flash(e.message,true)}};
 let S={},tab="home",sel=null,checked=new Set(),F={},jump=null,allyId=null,editAlly=null;
-const TABS=[["reg","Registrar prospecto","register","nuevo"],["home","Mi día","portfolio","Comercial"],["prio","Prioridades","portfolio","Comercial"],["emp","Empresas","portfolio","Comercial"],["board","Embudo","portfolio","Comercial"],["seg","Seguimientos","edit","Comercial"],["cob","Cobros posibles","finance","Comercial"],["ali","Alianzas","alliances","Ecosistema"],["imp","Importar","import","Datos"],["team","Equipo","team","Administración"],["audit","Auditoría","audit","Administración"],["settings","Configuración","settings","Administración"]];
+const TABS=[["reg","Registrar prospecto","register","nuevo"],["home","Mi día","portfolio","Comercial"],["prio","Prioridades","portfolio","Comercial"],["emp","Empresas","portfolio","Comercial"],["board","Embudo","portfolio","Comercial"],["seg","Seguimientos","edit","Comercial"],["cob","Cobros posibles","finance","Comercial"],["ali","Alianzas","alliances","Administración"],["imp","Importar","import","nuevo"],["team","Equipo","team","Administración"],["audit","Auditoría","audit","Administración"],["settings","Configuración","settings","Administración"]];
 const can=p=>!S.teamMode||S.permissions?.includes(p);
 const allowedTab=([k,l,p])=>k==="team"?S.teamMode&&(can("team")||can("directory")):k==="audit"||k==="reg"?S.teamMode&&can(p):can(p);
 const labels={sin_dato:"—",pequena:"Pequeña",mediana:"Mediana",grande:"Grande",micro:"Micro",logistica:"Logística",eventos_turismo:"Eventos y turismo",comercio_minorista:"Comercio minorista",servicios_profesionales:"Servicios profesionales",gastronomia:"Gastronomía",construccion:"Construcción",educacion:"Educación",borrador_listo:"Borrador listo",respondio:"Respondió",diagnostico:"Diagnóstico",no_contactar:"No contactar",ganado:"Ganado",perdido:"Perdido",
@@ -226,7 +236,7 @@ const serviceChip=code=>{const svc=S.catalog?.find(x=>x.code===code);return h("s
 const stageChip=x=>h("span",{class:"stage "+x},friendly(x));
 
 const kindB=k=>h("span",{class:"b "+k},k);
-const scoreCell=c=>h("span",{class:"sc "+c.priority,title:"Prioridad "+friendly(c.priority).toLowerCase()+". Abre la ficha para ver de dónde sale cada punto."},h("span",{class:"score-pill"},c.score),h("small",{},"conf. "+c.confidence+"%"));
+const scoreCell=c=>h("span",{class:"sc "+c.priority,tabindex:0,title:"Factores del puntaje:\n"+(c.scoreFactors?.length?c.scoreFactors.map(f=>friendly(f.factor)+": "+f.points+"/"+f.max+" — "+f.reason).join("\n"):"Abre la ficha para consultar los factores.")},h("span",{class:"score-pill"},c.score),h("small",{},"conf. "+c.confidence+"%"));
 let first=true;async function refreshStatus(){S=await J("/api/status");updateStatus()}
 function updateStatus(){$("#mode").textContent=S.mode==="real"?"Datos reales · cifrados en el computador de MasterTech":"Entorno de demostración · datos ficticios";$("#mode").className=S.mode==="real"?"real":"";const G=S.gemini||{};
  const iaOn=(G.available||G.enabled)&&!G.pausaHasta&&(!G.restantes||G.restantes.porDia>0),iaLow=iaOn&&G.restantes?.porDia<=3;
@@ -243,8 +253,12 @@ function showLogin(type){const name=h("input",{placeholder:"Nombre visible",auto
  replace($("#view"),h("section",{class:"auth-panel"},h("h2",{},isLogin?"Inicia sesión":type==="setup"?"Configura tu cuenta de Dirección":"Activa tu cuenta"),h("p",{class:"mut small"},type==="setup"?"Usa el código de inicialización que aparece en la terminal.":type==="claim"?"Usa el código que te entregó Dirección.":"Portal interno con permisos individuales."),
  h("form",{onsubmit:guard(async e=>{e.preventDefault();submit.disabled=true;try{await J("/api/auth/"+type,{name:name.value,username:username.value,password:password.value,code:code.value});password.value="";code.value="";tab="home";clearFlash();await init()}finally{submit.disabled=false}})},!isLogin?h("label",{},"Nombre",name):null,h("label",{},"Usuario",username),h("label",{},"Contraseña",password),!isLogin?h("label",{},"Código",code):null,submit),
  type!=="setup"?h("button",{class:"auth-switch",onclick:()=>showLogin(isLogin?"claim":"login")},isLogin?"Tengo una invitación":"Volver al inicio de sesión"):null))}
-function nav(){const out=[];let group=null;for(const [k,l,,g] of TABS.filter(allowedTab)){if(g!=="nuevo"&&g!==group){group=g;out.push(h("div",{class:"nav-group"},g))}
-  out.push(h("button",{class:(g==="nuevo"?"new-btn ":"")+(tab===k?"on":""),"aria-current":tab===k?"page":"false",onclick:()=>{clearFlash();tab=k;sel=null;cur=null;allyId=null;render()}},l))}
+function nav(){const allowed=TABS.filter(allowedTab),out=[];
+ const choose=k=>{clearFlash();tab=k;sel=null;cur=null;allyId=null;render()};
+ const actions=allowed.filter(x=>x[3]==="nuevo");
+ if(actions.length)out.push(h("details",{class:"new-menu"},h("summary",{},"+ Nuevo"),h("div",{class:"new-options"},actions.map(([k,l])=>h("button",{class:tab===k?"on":"","aria-current":tab===k?"page":"false",onclick:()=>choose(k)},l)))));
+ let group=null;for(const [k,l,,g] of allowed.filter(x=>x[3]!=="nuevo")){if(g!==group){group=g;out.push(h("div",{class:"nav-group"},g))}
+  out.push(h("button",{class:tab===k?"on":"","aria-current":tab===k?"page":"false",onclick:()=>choose(k)},l))}
  $("#tabs").replaceChildren(...out)}
 let renderVersion=0;
 const render=guard(async()=>{const version=++renderVersion;nav();const v=$("#view"),side=$("#side"),split=!!sel;$("#main").className=split?"split":"";side.hidden=!split;if(!split){replace(side,);cur=null}
@@ -280,7 +294,7 @@ function toggleExport(){document.querySelectorAll(".exportbar").forEach(x=>x.hid
 function row(c,extra){return h("tr",{class:"row"+(sel===c.id?" sel":""),onclick:e=>{if(e.target.type==="checkbox"||e.target.tagName==="BUTTON")return;sel=c.id;render()}},
  h("td",{},can("export")?h("input",{type:"checkbox","aria-label":"Seleccionar "+c.name,checked:checked.has(c.id),onchange:e=>{e.target.checked?checked.add(c.id):checked.delete(c.id);toggleExport()}}):null),
  h("td",{},h("button",{class:"company-button",onclick:()=>{sel=c.id;render()}},c.name),h("span",{class:"mut small loc",title:place(c)+(c.domain?" · "+c.domain:"")},place(c)+(c.domain?" · "+c.domain:""))),
- h("td",{},friendly(c.industry),h("div",{class:"mut small"},friendly(c.size))),h("td",{},scoreCell(c)),h("td",{},c.services.map(serviceChip)),h("td",{},stageChip(c.stage)),extra?h("td",{},h("button",{class:"next-action",title:extra(c),onclick:()=>selectCompany(c.id,extra(c))},actionLabel(extra(c)))):null)}
+ h("td",{},friendly(c.industry),h("div",{class:"mut small"},friendly(c.size))),h("td",{},scoreCell(c)),h("td",{},c.services.map(serviceChip)),h("td",{class:"stage-col"},stageChip(c.stage)),extra?h("td",{},h("button",{class:"next-action",title:extra(c),onclick:()=>selectCompany(c.id,extra(c))},actionLabel(extra(c)))):null)}
 const exportBar=()=>can("export")?h("div",{class:"row2 tight exportbar",hidden:checked.size===0},h("button",{onclick:()=>exportSel("csv")},"Exportar CSV"),h("button",{onclick:()=>exportSel("json")},"JSON"),h("span",{class:"mut small selected-count"},checked.size+" seleccionadas")):null;
 const exportSel=guard(async f=>{if(!checked.size)throw new Error("seleccione al menos una empresa");const r=await api("/api/export?format="+f+"&ids="+[...checked].join(","));const u=URL.createObjectURL(await r.blob());const a=h("a",{href:u,download:"oportunidades."+f});document.body.append(a);a.click();a.remove();URL.revokeObjectURL(u)});
 const head=(...c)=>h("thead",{},h("tr",{},c.map(x=>h("th",{},x))));
