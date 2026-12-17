@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MasterTech Growth OS · Inteligencia comercial</title>
+<title>MasterTech OS · Comercial</title>
 <meta name="theme-color" content="#071229">
 <link rel="icon" type="image/png" href="/brand/mastertech-m-v1-32.png">
 <link rel="apple-touch-icon" href="/brand/mastertech-m-v1-192.png">
@@ -196,7 +196,7 @@ th{white-space:nowrap}td{overflow-wrap:normal}
 @media(max-width:850px){.ap-grid{grid-template-columns:1fr}.ap-hero{flex-direction:column;align-items:flex-start}.ally-page.branded{padding:16px 14px}.ap-offer{grid-template-columns:1fr}}
 .discover-grid{display:grid;grid-template-columns:1.4fr 1.4fr 1.6fr minmax(170px,1fr);gap:10px;margin:10px 0}@media(max-width:850px){.discover-grid{grid-template-columns:1fr}}
 </style></head><body>
-<header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>Growth OS</h1><div class="small mut">Inteligencia comercial</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><div id="account" hidden></div></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
+<header><div class="brand"><img src="/brand/mastertech-lockup-dark-v1-480.png" alt="MasterTech Technology"><div class="brand-title"><h1>MasterTech OS</h1><div class="small mut">Comercial · Growth OS</div></div></div><div id="searchbox" hidden></div><div class="statuses" id="identity"><span id="gem" class="pill"></span><div id="account" hidden></div></div></header><div id="mode" aria-live="polite"></div><div id="msg" role="status" aria-live="polite"></div><div id="workspace" class="workspace"><aside class="sidebar"><nav id="tabs" aria-label="Navegación comercial"></nav></aside><main id="main"><section class="pane" id="view"></section><aside class="pane side" id="side" aria-label="Ficha comercial" hidden></aside></main></div>
 <script nonce="{{NONCE}}">
 "use strict";
 const TOKEN="{{TOKEN}}";
@@ -228,7 +228,7 @@ const stageChip=x=>h("span",{class:"stage "+x},friendly(x));
 const kindB=k=>h("span",{class:"b "+k},k);
 const scoreCell=c=>h("span",{class:"sc "+c.priority,title:"Prioridad "+friendly(c.priority).toLowerCase()+". Abre la ficha para ver de dónde sale cada punto."},h("span",{class:"score-pill"},c.score),h("small",{},"conf. "+c.confidence+"%"));
 let first=true;async function refreshStatus(){S=await J("/api/status");updateStatus()}
-function updateStatus(){$("#mode").textContent=S.mode==="real"?"Datos reales · cifrados en el computador de MasterTech":"Entorno de demostración · datos ficticios";$("#mode").className=S.mode==="real"?"real":"";const G=S.gemini||{};
+function updateStatus(){$("#mode").textContent=S.mode==="real"?"Datos reales · cifrados en el computador de MasterTech":"Solo pruebas internas · no operativo";$("#mode").className=S.mode==="real"?"real":"";const G=S.gemini||{};
  const iaOn=(G.available||G.enabled)&&!G.pausaHasta&&(!G.restantes||G.restantes.porDia>0),iaLow=iaOn&&G.restantes?.porDia<=3;
  $("#gem").textContent=iaOn?(iaLow?"● IA con cuota baja":"● IA disponible"):"○ IA no disponible";
  $("#gem").className="pill "+(iaLow?"warn":iaOn?"on":"off");$("#gem").title=can("settings")?"Ver cuotas y configuración en Configuración":"Estado del asistente";
@@ -236,7 +236,7 @@ function updateStatus(){$("#mode").textContent=S.mode==="real"?"Datos reales · 
  const account=$("#account");if(account){account.hidden=!S.teamMode||!S.user;const u=S.user;const words=u?u.name.split(/\s+/).filter(Boolean):[],initials=words.length?(words[0][0]+(words.length>1?words[words.length>=3?words.length-2:1][0]:"")).toUpperCase():"";
   replace(account,u?h("details",{class:"acct"},h("summary",{title:u.name+" · "+u.roleLabel,"aria-label":"Cuenta de "+u.name},initials),h("div",{class:"acct-menu"},h("b",{},u.name),h("span",{},u.roleLabel+" · @"+u.username),h("button",{onclick:guard(async()=>{await J("/api/auth/logout",{});renderVersion++;S={};sel=null;cur=null;checked.clear();F={};clearFlash();await init()})},"Cerrar sesión"))):null)}
 }
-const init=guard(async()=>{const session=await J("/api/session");const ws=$("#workspace");if(session.teamMode&&!session.user){renderVersion++;sel=null;cur=null;checked.clear();if(ws)ws.className="workspace layout-login";$("#tabs").replaceChildren();$("#side").hidden=true;$("#main").className="";$("#mode").textContent="Demostración · acceso local";$("#gem").textContent="";const search=$("#searchbox");if(search){search.hidden=true;search.replaceChildren()}const a=$("#account");if(a){a.hidden=true;a.replaceChildren()}showLogin(session.needsSetup?"setup":"login");return}
+const init=guard(async()=>{const session=await J("/api/session");const ws=$("#workspace");if(session.teamMode&&!session.user){renderVersion++;sel=null;cur=null;checked.clear();if(ws)ws.className="workspace layout-login";$("#tabs").replaceChildren();$("#side").hidden=true;$("#main").className="";$("#mode").textContent="Acceso privado · MasterTech OS";$("#gem").textContent="";const search=$("#searchbox");if(search){search.hidden=true;search.replaceChildren()}const a=$("#account");if(a){a.hidden=true;a.replaceChildren()}showLogin(session.needsSetup?"setup":"login");return}
  if(ws)ws.className="workspace";await refreshStatus();if(S.teamMode&&!TABS.filter(allowedTab).some(x=>x[0]===tab))tab=TABS.filter(allowedTab)[0]?.[0]||"team";if(first&&location.hash.length>1&&can("portfolio")){sel=location.hash.slice(1);tab="emp"}first=false;return render()});
 function showLogin(type){const name=h("input",{placeholder:"Nombre visible",autoComplete:"name"}),username=h("input",{placeholder:"Usuario",autoComplete:"username"}),password=h("input",{type:"password",placeholder:type==="login"?"Contraseña":"14 o más caracteres",autoComplete:type==="login"?"current-password":"new-password"}),code=h("input",{type:"password",placeholder:"Código de un solo uso",autoComplete:"off"}),isLogin=type==="login";
  const submit=h("button",{class:"pri",type:"submit"},isLogin?"Iniciar sesión":type==="setup"?"Crear cuenta CEO":"Activar invitación");
@@ -296,7 +296,7 @@ const vSeg=guard(async v=>{const l=await J("/api/followups");replace(v,pageHead(
 const vCob=guard(async v=>{const p=await J("/api/cobros");replace(v,pageHead("Cobros posibles","Montos estimados que Dirección registró en cada oportunidad, sumados por moneda."),h("div",{class:"msg"},p.note),h("p",{},"Totales estimados: "+(Object.entries(p.totals).map(([k,x])=>k+" "+x.toLocaleString("es-CL")).join(" · ")||"—")),
  h("table",{},head("Fecha estimada","Empresa","Prestación","Monto estimado","Etapa"),h("tbody",{},p.rows.map(r=>h("tr",{class:"row",onclick:()=>{sel=r.id;render()}},h("td",{},r.payDate),h("td",{},r.name),h("td",{},r.service||"-"),h("td",{},r.amount==null?"?":r.amount.toLocaleString("es-CL")+" "+r.currency),h("td",{},stageChip(r.stage),r.reconcile?" · conciliar":""))))),p.rows.length?null:h("div",{class:"tasks empty"},"Todavía no hay cobros estimados. Se registran en la ficha, en «Oportunidad y cobro estimado»."))});
 const discoverCard=()=>{const D=S.discover;if(!D)return null;
- if(S.mode!=="real")return h("div",{class:"card"},h("h3",{},"Buscar empresas reales"),h("p",{class:"mut small"},"Estás en el entorno de demostración. Para buscar y guardar empresas reales, inicia Growth OS sin -Sintetico (te pedirá la frase de cifrado)."));
+ if(S.mode!=="real")return h("div",{class:"card"},h("h3",{},"Buscar empresas reales"),h("p",{class:"mut small"},"Este espacio de pruebas no permite incorporar empresas reales. Inicia MasterTech OS con cuentas individuales y almacenamiento real cifrado."));
  const commune=h("input",{placeholder:"Comuna (ej.: Viña del Mar)",value:"Viña del Mar","aria-label":"Comuna"});commune.setAttribute?.("list","communes");const dl=h("datalist",{id:"communes"},D.communes.map(c=>h("option",{value:c})));
  const cat=h("select",{"aria-label":"Rubro"},Object.entries(D.categories).map(([k,l])=>h("option",{value:k},l))),web=h("select",{"aria-label":"Sitio web"},Object.entries(D.website).map(([k,l])=>h("option",{value:k},l)));
  const lim=h("select",{"aria-label":"Cantidad"},[30,60,100,150].map(n=>h("option",{value:n,selected:n===60},n+" empresas máx.")));const out=h("div");
