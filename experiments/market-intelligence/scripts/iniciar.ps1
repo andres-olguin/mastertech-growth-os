@@ -1,12 +1,13 @@
 ﻿# Inicia la interfaz local. La frase de cifrado y la clave de Gemini se piden por pantalla y nunca se muestran ni se guardan en el repositorio.
-# Uso:  powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 [-Sintetico] [-Puerto 4310] [-GeminiGratuito]
+# Uso:  powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 [-Puerto 4310] [-GeminiGratuito]
 #       ...\iniciar.ps1 -ConfigurarGemini     Guarda la API key cifrada (DPAPI, solo este usuario y equipo) fuera del repositorio.
 # Compatible con Windows PowerShell 5.1 y PowerShell 7.
-#       ...\iniciar.ps1 -Sintetico -ConCuentas -Puerto 4315 -Portal portal.mastertechg.com -AccessEquipo mastertech -AccessAud <AUD>
-#                                     Portal vía Cloudflare Tunnel + Access (ver docs/DESPLIEGUE.md). Sin -Sintetico usa datos reales cifrados.
+#       ...\iniciar.ps1 -Puerto 4315 -Portal ops.mastertechg.com -AccessEquipo mastertech -AccessAud <AUD>
+#                                     Solo datos reales cifrados y cuentas individuales. El uso remoto exige auditoría y aprobación antes de habilitarlo.
 param([switch]$Sintetico, [int]$Puerto = 4310, [switch]$GeminiGratuito, [switch]$ConfigurarGemini, [switch]$ConCuentas,
       [string]$Portal = "", [string]$AccessEquipo = "", [string]$AccessAud = "")
 $ErrorActionPreference = "Stop"
+if ($Sintetico) { throw "Modo ficticio retirado de MasterTech OS. El portal solo admite cuentas y datos reales cifrados." }
 
 function Read-Secreto([string]$Mensaje) {
   $sec = Read-Host $Mensaje -AsSecureString
@@ -38,19 +39,14 @@ if ($ConfigurarGemini) {
 $mi = Split-Path -Parent $PSScriptRoot
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw "Node.js no está instalado (se requiere v20 o superior)." }
 
-$argumentos = @("cli.mjs", "serve", "--port", $Puerto)
-if ($ConCuentas) { $argumentos += "--team" }  # con -Sintetico: demo; sin -Sintetico: datos reales cifrados (pide la frase de cifrado)
+$argumentos = @("cli.mjs", "serve", "--port", $Puerto, "--team", "--real") # cuentas y datos reales siempre
 if ($Portal -or $AccessEquipo -or $AccessAud) {
-  if (-not $ConCuentas) { throw "-Portal requiere -ConCuentas." }
   if (-not ($Portal -and $AccessEquipo -and $AccessAud)) { throw "-Portal necesita también -AccessEquipo y -AccessAud (ver docs/DESPLIEGUE.md)." }
   $argumentos += @("--public-host", $Portal, "--access-team", $AccessEquipo, "--access-aud", $AccessAud)
 }
 $fraseLaPusoElScript = $false
 $geminiLoPusoElScript = $false
-if (-not $Sintetico) {
-  if (-not $env:MI_PASSPHRASE) { $env:MI_PASSPHRASE = Read-Secreto "Frase de cifrado (12+ caracteres)"; $fraseLaPusoElScript = $true }
-  $argumentos += "--real"
-}
+if (-not $env:MI_PASSPHRASE) { $env:MI_PASSPHRASE = Read-Secreto "Frase de cifrado (12+ caracteres)"; $fraseLaPusoElScript = $true }
 
 if ($GeminiGratuito) {
   if (-not (Test-Path -LiteralPath $claveGemini)) { throw "No hay clave guardada. Ejecute primero: iniciar.ps1 -ConfigurarGemini" }
