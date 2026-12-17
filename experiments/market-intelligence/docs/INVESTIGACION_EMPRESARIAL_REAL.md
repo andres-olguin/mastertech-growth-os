@@ -42,7 +42,7 @@ Cada empresa descubierta por Growth OS debe convertirse en una **ficha comercial
 
 ## Entrega incremental, con verificación
 
-**E1 — En desarrollo:** registro real sin etiqueta sintética; enriquecer la ficha desde el sitio oficial con enlaces, imagen y evidencia; mostrar la razón concreta de oportunidad; testear rutas y límites.
+**E1 — En desarrollo:** registro real sin etiqueta sintética; enriquecer la ficha desde el sitio registrado con enlaces, imagen y evidencia; mostrar la razón concreta de oportunidad; permitir abrir búsquedas manuales en Google y Google Maps sin API ni extracción de resultados; testear rutas y límites.
 
 **E2 — Pendiente:** investigación ampliada bajo demanda con proveedores web autorizados, control de fuentes y discrepancias; administración de cuotas/costos y resultados parciales.
 
