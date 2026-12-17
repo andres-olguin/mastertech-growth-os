@@ -6,7 +6,7 @@ Todo en PowerShell, desde la raíz del repositorio. Los datos reales viven **fue
 ```powershell
 powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1
 ```
-Pide la frase de cifrado (12+ caracteres, no se muestra ni se guarda), abre `http://127.0.0.1:4310`. `-Sintetico` abre la base de demostración. Solo escucha en `127.0.0.1`.
+Pide la frase de cifrado (12+ caracteres, no se muestra ni se guarda), abre `http://127.0.0.1:4310`. Siempre usa cuentas individuales y datos reales cifrados (el modo de demostración fue retirado). Solo escucha en `127.0.0.1`.
 
 ## 2. Importar relaciones, referidos y prospectos propios (prioridad de ventas)
 1. Copie `data/plantilla-relaciones.csv` a una carpeta **fuera del repositorio** (p. ej. `%LOCALAPPDATA%\MasterTechGrowthOS\descargas\relaciones.csv`) y rellénela. Una fila por empresa, solo datos de la **empresa**: `nombre` es obligatorio; `pais`, `region`, `ciudad`, `industria`, `empleados`, `sitio_web` ayudan al score. `necesidades` = códigos separados por `;` (p. ej. `sin_tienda_online;cotizacion_manual`); `nota` es libre pero **no** ponga teléfonos, correos ni datos de personas.
@@ -80,7 +80,7 @@ Pega la clave; no se muestra en pantalla. Queda cifrada con DPAPI (solo su usuar
 ```powershell
 powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -GeminiGratuito
 ```
-Pide escribir `CONFIRMO` para confirmar que el proyecto **no** tiene facturación habilitada. Sin eso, no arranca en modo gratuito. Añada `-Sintetico` para la base de demostración.
+Pide escribir `CONFIRMO` para confirmar que el proyecto **no** tiene facturación habilitada. Sin eso, no arranca en modo gratuito.
 
 **Qué se envía y qué no.** En modo gratuito viajan solo país, industria, tamaño, necesidades observables y la prestación. **Nunca** el nombre de la empresa, el dominio, la región, la ciudad, teléfonos, correos ni notas. El nombre se inserta en local al final. Con datos reales sigue haciendo falta `GEMINI_DATA_APPROVED=1`. Si por cualquier motivo un identificador llegara al texto a enviar, la llamada no se hace y se usa la plantilla local.
 

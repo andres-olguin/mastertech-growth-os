@@ -69,18 +69,15 @@ const slug = s => str(s, 80).toLowerCase().normalize("NFD").replace(/[\u0300-\u0
 const pick = (v, dict, field) => { if (!Object.hasOwn(dict, v)) throw Error(field + " inválido."); return v; };
 
 export function ensurePartners(db) {
-  // Las fichas precargadas son material de demostración: jamás se crean automáticamente
-  // en una base real ni se reescriben registros reales a partir de perfiles públicos.
-  if (!db.partners || typeof db.partners !== "object" || Array.isArray(db.partners)) {
-    db.partners = db.mode === "real" ? {} : Object.fromEntries(SEED_PARTNERS.map(p => [p.id, { contact: "", rules: "", agreement: "por_definir", active: true, ...structuredClone(p), needsReview: true, updatedAt: null, updatedBy: null }]));
+  // Gran Royal, Resonance Solutions y Resonance Reels son aliados reales indicados por Dirección: se crean una vez
+  // (también en la base real) con el acuerdo «Por definir» y la ficha «Por confirmar». Nada de lo que Dirección
+  // edite se sobrescribe; solo se refrescan las fichas iniciales que nadie ha tocado.
+  if (!db.partners || typeof db.partners !== "object" || Array.isArray(db.partners)) db.partners = {};
+  if (!db.partnersSeeded) {
+    for (const seed of SEED_PARTNERS) if (!db.partners[seed.id]) db.partners[seed.id] = { contact: "", rules: "", agreement: "por_definir", active: true, ...structuredClone(seed), needsReview: true, updatedAt: null, updatedBy: null };
+    db.partnersSeeded = true;
   }
-  if (db.mode !== "real") {
-    // Solo la demo refresca las fichas que nadie ha editado.
-    for (const seed of SEED_PARTNERS) {
-      const cur = db.partners[seed.id];
-      if (cur && !cur.updatedBy) Object.assign(cur, structuredClone(seed));
-    }
-  }
+  for (const seed of SEED_PARTNERS) { const cur = db.partners[seed.id]; if (cur && cur.needsReview && !cur.updatedBy) Object.assign(cur, structuredClone(seed)); }
   return db.partners;
 }
 
@@ -123,8 +120,8 @@ export function setReferralStatus(db, companyId, referralId, status, { by = null
 export function partnerOverview(db, companies) {
   ensurePartners(db);
   const refs = companies.flatMap(c => (c.referrals || []).map(r => ({ ...r, companyId: c.id, companyName: c.name })));
-  const partners = Object.values(db.partners).filter(p => db.mode !== "real" || !p.needsReview || !!p.updatedBy).map(p => { const mine = refs.filter(r => r.partnerId === p.id);
-    return { ...p, brand: BRANDS[p.id] || null, profile: db.mode === "real" ? null : PROFILES[p.id] || null, stats: { total: mine.length, activas: mine.filter(r => !["ganada", "perdida"].includes(r.status)).length, ganadas: mine.filter(r => r.status === "ganada").length,
+  const partners = Object.values(db.partners).map(p => { const mine = refs.filter(r => r.partnerId === p.id);
+    return { ...p, brand: BRANDS[p.id] || null, profile: PROFILES[p.id] || null, stats: { total: mine.length, activas: mine.filter(r => !["ganada", "perdida"].includes(r.status)).length, ganadas: mine.filter(r => r.status === "ganada").length,
       haciaAliado: mine.filter(r => r.direction === "a_aliado").length, desdeAliado: mine.filter(r => r.direction === "desde_aliado").length } }; });
   return { partners, referrals: refs.sort((a, b) => b.at.localeCompare(a.at)), agreements: AGREEMENTS, relations: RELATIONS, directions: DIRECTIONS, states: REFERRAL_STATES };
 }

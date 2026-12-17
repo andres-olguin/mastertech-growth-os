@@ -5,12 +5,12 @@
 ## Qué hace hoy, de principio a fin
 
 1. **Acceder.** Arranca desde `iniciar.ps1`, con frase de cifrado. Dirección activa su cuenta e invita a usuarios desde **Equipo**. La cuenta y los datos permanecen en el computador que ejecuta el servidor; aún no existe disponibilidad remota continua.
-2. **Incorporar empresas reales.** Usa **Importar** para buscar negocios por comuna y rubro en OpenStreetMap, o subir un CSV/JSON autorizado. También puedes registrar una empresa manualmente. El sistema intenta deduplicar y descarta datos de contacto personales.
+2. **Incorporar empresas reales.** Desde **+ Nuevo → Importar** para buscar negocios por comuna y rubro en OpenStreetMap, o subir un CSV/JSON autorizado. También puedes registrar una empresa manualmente desde **+ Nuevo**. El sistema intenta deduplicar y descarta datos de contacto personales.
 3. **Analizar.** Abre una ficha y selecciona **Analizar sitio web**. Registra señales comprobables y distingue hechos de inferencias. Si no hay sitio verificable, no inventa un diagnóstico.
 4. **Priorizar.** **Prioridades** ordena según seis factores explicables y un puntaje heurístico. No es una probabilidad de compra ni prueba de interés.
 5. **Preparar el contacto.** Genera un borrador mediante plantilla o Gemini opcional; una persona verifica, adapta y envía el mensaje **fuera del sistema**. No se envía nada automáticamente.
 6. **Registrar gestión.** Actualiza etapa y canal legítimo de contacto, responsable, seguimiento y oportunidad con moneda/fecha/monto **si existen datos proporcionados por el equipo**. «Cobros posibles» refleja previsiones, no dinero recibido.
-7. **Alianzas.** Una base real comienza sin aliados precargados; registra una alianza solo con datos comprobados y un estado de acuerdo explícito. No se presentan perfiles públicos como acuerdos comerciales.
+7. **Alianzas.** Gran Royal Producciones, Resonance Solutions y Resonance Reels (aliados indicados por Dirección) aparecen con su página, logo y **perfil público investigado, con fuentes y fecha**. El acuerdo queda «Por definir» y la ficha marcada «Por confirmar» hasta que Dirección la edite; mientras tanto no se pueden registrar derivaciones con ese aliado. Un perfil público nunca se presenta como acuerdo comercial.
 8. **Consultar Mi día.** Muestra hasta cinco acciones comerciales pendientes basadas en registros reales. Sin registros, aparece un estado vacío y un acceso para incorporar empresas.
 
 ## Qué NO hace todavía

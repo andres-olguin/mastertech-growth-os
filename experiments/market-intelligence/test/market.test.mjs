@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, mkdtempSync, readFileSync as rf } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, readFileSync as rf } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -150,10 +150,14 @@ test("gemini: no envía a empresas no_contactar y el prompt no filtra la clave n
 });
 
 // --- CLI de extremo a extremo ---
-test("CLI: import → list → draft → stage → followup → export → report", async () => {
+test("CLI: import → list → draft → stage → followup → export → report", async (t) => {
+  // La CLI operativa solo acepta datos reales cifrados: el fixture se reetiqueta como lista propia (csv_manual) en una carpeta temporal.
   const dir = mkdtempSync(join(tmpdir(), "mi-")); const db = join(dir, "db.json"); const lines = []; const out = s => lines.push(s);
-  const run = (...a) => main([...a, "--db", db], { out, now: new Date("2026-12-14T12:00:00Z") });
-  await run("import", fileURLToPath(new URL("../data/synthetic.csv", import.meta.url)));
+  const prev = process.env.MI_PASSPHRASE; process.env.MI_PASSPHRASE = "frase-de-prueba-cli-larga"; t.after(() => { if (prev === undefined) delete process.env.MI_PASSPHRASE; else process.env.MI_PASSPHRASE = prev; });
+  const csv = join(dir, "lista.csv"); writeFileSync(csv, rf(new URL("../data/synthetic.csv", import.meta.url), "utf8").replace(/,sintetico,/g, ",csv_manual,"));
+  const run = (...a) => main([...a, "--real", "--db", db], { out, now: new Date("2026-12-14T12:00:00Z") });
+  await assert.rejects(() => main(["list", "--db", db], { out }), /modo ficticio/);
+  await run("import", csv);
   await run("list", "--min-score", "40");
   const id = lines.find(l => l.includes("Eventos Demo")).split(" ")[0];
   await run("draft", id); assert.ok(lines.some(l => /BORRADOR/.test(l)));

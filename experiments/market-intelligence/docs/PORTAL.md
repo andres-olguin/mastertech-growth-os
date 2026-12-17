@@ -77,6 +77,12 @@ La API controla estos permisos en cada solicitud y scope por propietario, no sol
 - `discover.mjs`: búsqueda de negocios reales por comuna y rubro en Overpass (OpenStreetMap), con filtro por sitio web, agente identificable, máximo 150 resultados, pausa de 20 s entre búsquedas y atribución ODbL. Solo en modo real; el adaptador osm descarta teléfonos y correos. Las que no tienen sitio quedan marcadas para verificar.
 - QA en navegador real detectó y corrigió un error del campo de comuna (`list` es de solo lectura). 94/94 pruebas.
 
+### P0.6 — Integración de PR #13, #15 y #16 (17-12-2026)
+- Integrados en esta rama: navegación «+ Nuevo» y factores del puntaje (#13), solo datos reales y cuentas individuales (#15), investigación verificable de sitios con enlaces manuales a Google/Maps y protección de redirecciones (#16).
+- Decisión de Dirección aplicada: Gran Royal, Resonance Solutions y Resonance Reels se crean también en la base real con su perfil público investigado (fuentes y fecha), acuerdo «Por definir» y ficha «Por confirmar». Se mantiene la regla de #15: no se registran derivaciones con un aliado hasta que Dirección confirme su ficha; la ficha de empresa lo explica en vez de fallar.
+- Corregida la prueba de CLI que seguía usando modo ficticio (ahora corre con `--real` y frase temporal). DESPLIEGUE conserva el criterio prudente de #15 y agrega el piloto Cloudflare Tunnel + Access como anexo opcional, con riesgos y autorización de Dirección.
+- 103/103 pruebas; QA en navegador real con datos reales cifrados y cuentas.
+
 ### Validación y siguientes pasos
 - 84/84 pruebas Node v24.24.0; test de integración HTTP del ciclo de cuentas, roles, ámbito del comercial, campos financieros, revocación/sesión, rechazo de modo real y colisión de puerto; ejecución del script UI contra API real usando DOM mínimo. No se ejecutó PowerShell, navegador real/móvil ni Gemini real en esta entrega.
 - Antes de acceso remoto: elegir identidad gestionada con invitaciones por email, MFA y recuperación; migrar a PostgreSQL con aislamiento de organizaciones y filas, auditoría durable, HTTPS/cookies Secure, backups/restauración, límites por usuario, pruebas multi-tenant y revisión de seguridad; entorno staging separado y aprobación CEO. MasterTech, Gran Royal y Resonance tendrán organizaciones independientes. No desplegar el laboratorio.

@@ -98,15 +98,19 @@ test("alianzas HTTP: Dirección edita, Operaciones deriva, el vendedor no ve ali
   } finally { await app.close(); rmSync(dir, { recursive: true, force: true }); }
 });
 
-test("modo real no introduce aliados ficticios ni sobreescribe fichas sin confirmar", () => {
-  const db = { mode: "real", companies: {}, events: [] };
-  assert.deepEqual(ensurePartners(db), {});
-  assert.deepEqual(partnerOverview(db, []).partners, []);
-  const confirmed = upsertPartner(db, { name: "Aliado verificado", agreement: "acuerdo_escrito", focus: "Acuerdo documentado" }, { by: "ceo" });
-  assert.equal(confirmed.name, "Aliado verificado");
-  assert.equal(partnerOverview(db, []).partners.length, 1);
-  assert.equal(partnerOverview(db, []).partners[0].profile, null); // perfiles públicos no son acuerdos verificables
-  db.partners["gran-royal"] = { ...structuredClone(ensurePartners({ companies: {} })["gran-royal"]), focus: "Actualización manual no corroborada" };
-  ensurePartners(db);
-  assert.equal(db.partners["gran-royal"].focus, "Actualización manual no corroborada");
+test("modo real: aliados indicados por Dirección con perfil público, por confirmar; sin derivaciones hasta confirmar; sin sobrescribir ediciones", () => {
+  const db = { mode: "real", companies: { e1: { id: "e1", name: "Empresa Real", referrals: [] } }, events: [] };
+  const p = ensurePartners(db);
+  assert.deepEqual(Object.keys(p), ["gran-royal", "resonance-solutions", "resonance-reels"]);
+  for (const x of Object.values(p)) { assert.equal(x.needsReview, true); assert.equal(x.agreement, "por_definir"); assert.equal(x.contact, ""); assert.equal(x.contributes, ""); }
+  const o = partnerOverview(db, Object.values(db.companies));
+  assert.equal(o.partners.length, 3); assert.ok(o.partners.every(x => x.profile && x.profile.sources.length && x.profile.reviewed));
+  assert.throws(() => addReferral(db, "e1", { partnerId: "gran-royal", need: "Evento" }), /Confirme la ficha/);
+  upsertPartner(db, { id: "gran-royal", agreement: "conversacion", focus: "Editado por Dirección" }, { by: "andres" });
+  assert.equal(addReferral(db, "e1", { partnerId: "gran-royal", need: "Evento corporativo" }, { by: "andres" }).status, "propuesta");
+  ensurePartners(db); assert.equal(db.partners["gran-royal"].focus, "Editado por Dirección");
+  // Bases reales creadas cuando los aliados no se precargaban: se agregan una sola vez.
+  const legacy = { mode: "real", companies: {}, events: [], partners: {} }; ensurePartners(legacy); assert.equal(Object.keys(legacy.partners).length, 3); assert.equal(legacy.partnersSeeded, true);
+  const confirmed = upsertPartner(legacy, { name: "Aliado verificado", agreement: "acuerdo_escrito", focus: "Acuerdo documentado" }, { by: "ceo" });
+  assert.equal(partnerOverview(legacy, []).partners.find(x => x.id === confirmed.id).profile, null); // sin perfil investigado
 });
