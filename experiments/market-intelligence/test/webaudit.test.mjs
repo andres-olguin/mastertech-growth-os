@@ -1,7 +1,7 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { createServer } from "node:http";
-import { analyzeHtml, auditSite, applyAudit, parseRobots, assertPublicTarget } from "../webaudit.mjs";
+import { analyzeHtml, auditSite, applyAudit, parseRobots, assertPublicTarget, extractPublicProfile } from "../webaudit.mjs";
 
 const GOOD = `<!doctype html><html lang="es"><head><title>Ferretería Demo Uno - Herramientas</title><meta name="description" content="Venta de herramientas y materiales de construcción en Viña del Mar."><meta name="viewport" content="width=device-width"><link rel="canonical" href="/"><meta property="og:title" content="x"></head><body><h1>Ferretería Demo</h1><img src="a.jpg" alt="a"><a href="mailto:hola@demo.example">Escríbanos</a><form><label for="n">Nombre</label><input id="n"></form><a href="https://instagram.com/demo">ig</a><footer>© 2026 Demo</footer></body></html>`;
 const BAD = `<html><head></head><body><img src="a.jpg"><img src="b.jpg"><input name="q"><footer>© 2019 Demo</footer></body></html>`;
@@ -60,4 +60,28 @@ test("robots.txt que prohíbe: no se pide la portada", async () => {
 test("error del servidor y sitio inalcanzable producen hechos, no excepciones", async () => {
   const a = await auditSite(base + "/err", { allowLocal: true }); assert.equal(a.reachable, false); assert.ok(a.needs.some(n => n.need === "sitio_caido_o_lento"));
   const b = await auditSite("http://127.0.0.1:1/", { allowLocal: true, limits: { timeoutMs: 1500, maxBytes: 1000 } }); assert.equal(b.reachable, false); assert.equal(b.observations[0].id, "sin_respuesta");
+});
+
+test("perfil de sitio real conserva fuente, contacto y redes corporativas sin extraer datos personales", () => {
+  const html = '<html><head><meta name="description" content="Servicios de mantencion &amp; reparacion">'
+    + '<meta property="og:image" content="/images/portada.webp"></head><body>'
+    + '<a href="/contacto">Contacto</a><a href="https://www.instagram.com/empresa/">Instagram</a>'
+    + '<a href="mailto:persona@example.com">Correo</a></body></html>';
+  const p = extractPublicProfile(html,{finalUrl:"https://ejemplo.cl/"});
+  assert.equal(p.sourceUrl,"https://ejemplo.cl/");
+  assert.equal(p.description,"Servicios de mantencion & reparacion");
+  assert.equal(p.imageUrl,"https://ejemplo.cl/images/portada.webp");
+  assert.equal(p.contactUrl,"https://ejemplo.cl/contacto");
+  assert.deepEqual(p.socialLinks.map(s=>s.network),["instagram"]);
+  assert.ok(!JSON.stringify(p).includes("persona@example.com"));
+});
+test("metadatos de imágenes de terceros, URLs javascript y red local no se muestran como imagen corporativa", () => {
+  const html = '<meta property="og:image" content="https://tercero.example/copia.png">'
+    + '<a href="javascript:alert(1)">Contacto</a><a href="/contacto">Contacto oficial</a>';
+  const p = extractPublicProfile(html,{finalUrl:"https://empresa.example"});
+  assert.equal(p.imageUrl,null);
+  assert.equal(p.contactUrl,"https://empresa.example/contacto");
+  assert.equal(p.socialLinks.length,0);
+  const other=extractPublicProfile('<meta property="og:image" content="http://empresa.example/banner.jpg">',{finalUrl:"https://empresa.example/"});
+  assert.equal(other.imageUrl,null);
 });
