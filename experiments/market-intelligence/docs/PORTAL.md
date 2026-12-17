@@ -1,6 +1,8 @@
 # Growth OS — evolución a portal empresarial
 **16-12-2026 · MTS-ENG-001 · Propuesta de producto y primera entrega local; no es un despliegue.**
 
+> **Actualización de Dirección (17-12-2026):** el modo sintético descrito en las entregas históricas de este documento queda **retirado del uso operativo**. MasterTech OS utiliza exclusivamente cuentas individuales y datos reales cifrados. Las instrucciones vigentes están en [QUE-HACE.md](QUE-HACE.md) y [DESPLIEGUE.md](DESPLIEGUE.md). Las referencias anteriores a `-Sintetico`, bases ficticias y publicación remota son historial de desarrollo, **no procedimientos autorizados para el equipo**. No se ha desplegado la intranet de producción.
+
 ## Dirección
 MasterTech es la organización principal, propietaria del núcleo de inteligencia comercial y automatización. Gran Royal es candidato a piloto separado; Resonance es un asociado independiente cuya incorporación requiere acuerdo. Cada negocio mantiene sus clientes, marca, presupuestos, catálogo, permisos, datos y reglas de atribución. Reportes agregados solo autorizados. No se asume un acuerdo comercial adicional.
 
