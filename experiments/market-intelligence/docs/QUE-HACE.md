@@ -1,45 +1,27 @@
-# Qué hace Growth OS hoy (explicado simple)
+# Growth OS: qué hace hoy
 
-**16-12-2026 · Una página para saber qué puedes hacer con la herramienta, qué no hace todavía y cómo probarla con empresas reales.**
+**Estado: prototipo local, 17-12-2026.** Ayuda a MasterTech a elegir empresas a las que ofrecer servicios y a registrar los siguientes pasos. No es una plataforma pública ni envía mensajes automáticamente.
 
-## En una frase
-Growth OS te ayuda a decidir **a qué empresas venderles primero y qué ofrecerles**. Toma una lista de empresas, revisa sus sitios web, detecta problemas que MasterTech puede resolver, les pone un puntaje explicado y lleva el seguimiento hasta el cobro estimado. Funciona solo en tu computador.
+## Flujo completo
 
-## Lo que hace de principio a fin
-1. **Buscar empresas reales.** En «Importar», el botón «Buscar e importar» trae de OpenStreetMap los negocios de una comuna (nombre, rubro y sitio web; nunca teléfonos ni correos). Se puede filtrar por rubro y por si tienen o no sitio web. Solo funciona con datos reales.
-1. **Cargar empresas.** Desde un archivo (CSV o JSON) o una por una con «Registrar prospecto». Si una empresa ya existe (mismo dominio, o mismo nombre y país), la fusiona en vez de duplicarla. Descarta teléfonos y correos personales.
-2. **Revisar su sitio web.** El botón «Analizar sitio web» visita la portada una sola vez (respeta robots.txt) y anota lo que se puede comprobar: sin HTTPS, no se adapta al celular, lento, con errores, sin contacto visible, SEO básico.
-3. **Cruzar con lo que vendemos.** Relaciona esas necesidades con el catálogo de MasterTech (18 servicios). Solo sugiere los que están habilitados para vender.
-4. **Ponerle un puntaje de 0 a 100, explicado.** Seis factores: necesidad observable, encaje con nuestros servicios, tamaño, urgencia, acceso al decisor y plazo. En la ficha se ve de dónde sale cada punto y cuánto se apoya en hechos y cuánto en suposiciones (la «confianza»). **No es una probabilidad de compra.**
-5. **Decirte qué hacer hoy.** «Mi día» muestra los seguimientos que vencen y las empresas con mejor puntaje, cada una con su próximo paso (analizar el sitio, definir cómo contactar, elegir el servicio, preparar el mensaje…).
-6. **Preparar el mensaje.** Genera un borrador con plantilla o con Gemini. A Gemini no se le envía el nombre, el dominio ni la ciudad de la empresa. El texto queda para que tú lo revises y lo envíes; **la herramienta no envía nada**.
-7. **Llevar el embudo.** Etapas (nuevo, calificado, contactado, propuesta…), seguimientos con fecha, responsable asignado, oportunidad con servicio, monto, moneda y fecha estimada de cobro. «Cobros posibles» suma esos montos por moneda.
-8. **Alianzas del ecosistema.** Ficha de cada aliado (Gran Royal Producciones, Resonance Solutions, Resonance Reels y los que se sumen): qué hace, qué aporta a MasterTech y qué recibe, servicios, estado del acuerdo y reglas para no competir entre aliados. Desde la ficha de una empresa se registra una **derivación** (MasterTech deriva al aliado, el aliado nos deriva o propuesta conjunta) con estado e historial de quién y cuándo. Solo Dirección edita aliados; Operaciones deriva; el vendedor no ve este módulo. Los aliados no tienen acceso.
-9. **Cuentas por rol (demo).** CEO, COO, RR. HH., vendedor y lector, cada uno con permisos distintos que se validan en el servidor. Por ejemplo, el vendedor solo ve sus empresas y no ve montos.
+1. **Consigue empresas.** En modo real, abre **+ Nuevo → Importar** y busca negocios por comuna y rubro con OpenStreetMap, o carga un CSV/JSON autorizado. También puedes crear un prospecto manualmente desde **+ Nuevo**. El sistema evita duplicados y no importa teléfonos ni correos personales.
+2. **Comprueba necesidades.** En la ficha de cada empresa, usa **Analizar sitio web**. Revisa señales observables (por ejemplo, errores o problemas básicos del sitio) y distingue hechos de inferencias. No presupone que una empresa necesita comprar.
+3. **Prioriza.** **Prioridades** muestra empresas ordenadas por puntaje, con factores explicados. El puntaje **no es una probabilidad de venta**; requiere juicio comercial.
+4. **Prepara una propuesta de contacto.** La ficha genera un **borrador** con plantilla o, si está habilitado, Gemini. Revísalo y apruébalo tú antes de cualquier contacto. El programa **no lo envía**.
+5. **Registra el resultado.** Define cómo contactar de forma legítima, anota canal y fecha, mueve la empresa por el **Embudo** y programa un **Seguimiento**. Puedes registrar oportunidades y cobros posibles, que **no son pagos confirmados**.
+6. **Revisa el día.** **Mi día** resume hasta cinco acciones concretas. **Empresas** permite buscar y filtrar la cartera. Las cuentas por rol están en prueba local; cada usuario solo debe ver lo autorizado.
 
-## Lo que todavía NO hace
-- **No busca empresas por su cuenta.** Hay que darle la lista (archivo o registro manual).
-- **No envía correos ni WhatsApp.** Prepara el texto y nada más. Es a propósito.
-- **Nadie más puede entrar desde otro computador.** Las cuentas son una demo local con datos ficticios. Para que Isaac entre desde su casa falta publicarla con inicio de sesión seguro, verificación en dos pasos y recuperación de contraseña.
-- **No hace cotizaciones** ni aprueba precios, contratos o pagos.
-- **El puntaje no está calibrado** con ventas reales. Sus pesos son un punto de partida.
+## Qué todavía no hace
 
-## Fuentes de empresas reales que puede importar
-| Fuente | Sirve para | Estado |
-|---|---|---|
-| **Tu propia lista** (`csv_manual`) | Clientes, referidos, contactos de ferias, empresas que visitaste | La mejor opción para Chile hoy. Usa `data/plantilla-relaciones.csv` como formato |
-| **OpenStreetMap** (`osm`) | Negocios con ubicación en una ciudad | Licencia ODbL; uso interno. Hay que descargar el archivo antes |
-| **DENUE de INEGI** (`denue`) | Empresas de México por estado, actividad y tamaño | Sin probar todavía con una descarga real |
-| **Compras públicas OCDS** (`ocds`) | Proveedores del Estado (ChileCompra y otros) | Licencia por confirmar antes de usarla |
+No envía WhatsApp ni correos, no negocia ni cierra ventas solo, no inventa precios, no verifica ingresos bancarios y no garantiza clientes. No está listo para que todo el equipo acceda desde Internet: faltan despliegue seguro, MFA, recuperación de cuenta y pruebas en producción. La puntuación aún no está calibrada con conversiones reales.
 
-Chile no tiene un directorio abierto de empresas con sitio web que esté verificado. Por eso, para Chile conviene partir con tu propia lista.
+## De dónde obtener empresas reales
 
-## Cómo probarlo con empresas reales (primera prueba sugerida)
-1. Copia `data/plantilla-relaciones.csv` **fuera del repositorio** y llena 20 empresas reales de Viña del Mar y Valparaíso que ya conozcas: nombre, sitio web, ciudad e industria. No pongas teléfonos ni correos personales.
-2. Inicia el modo real: `powershell -ExecutionPolicy Bypass -File experiments\market-intelligence\scripts\iniciar.ps1 -Puerto 4312` (te pide la frase de cifrado).
-3. En **Importar**, elige el adaptador `generic` (marca las filas como lista propia, `csv_manual`), carga el archivo y revisa cuántas entraron y cuántas se rechazaron.
-4. En cada empresa usa **Analizar sitio web** y mira si las necesidades detectadas coinciden con lo que tú ves.
-5. Revisa **Prioridades**: si el orden te parece razonable, la herramienta sirve; si no, anota qué empresa debería estar más arriba y por qué. Eso sirve para calibrar el puntaje.
+| Fuente | Cómo incorporarla |
+|---|---|
+| **Lista propia** de negocios, referidos o contactos autorizados | Completa un CSV con nombre, ciudad, rubro y sitio web. En **+ Nuevo → Importar** elige el adaptador genérico; la fuente queda como `csv_manual`. |
+| **OpenStreetMap** | En modo real, usa **Buscar empresas reales** por comuna desde la interfaz. También admite un archivo OSM autorizado. Respeta la atribución y licencia ODbL. |
+| **DENUE (INEGI, México)** | Obtén un archivo oficial y cárgalo con el adaptador `denue`; su importación real todavía requiere validación de campo. |
+| **OCDS (compras públicas)** | Importa archivos autorizados con `ocds`, solo después de confirmar las condiciones de reutilización de la fuente. |
 
-## Cómo saber si está funcionando
-No por cuántas pantallas tiene, sino por una pregunta: **en una semana, te ayudó a decidir a quién escribir, qué ofrecerle y a no olvidar ningún seguimiento?** Si la respuesta es sí con 20 empresas reales, vale la pena seguir construyendo; si no, primero hay que ajustar lo que ya existe.
+**Prueba de aceptación inmediata:** carga 20 empresas reales de Viña del Mar y Valparaíso, analiza sus sitios, revisa el orden de prioridad, prepara borradores, registra contactos y agenda seguimientos **desde la interfaz**. Trabaja con datos comerciales permitidos, sin agregar información personal innecesaria ni enviarla a GitHub.
