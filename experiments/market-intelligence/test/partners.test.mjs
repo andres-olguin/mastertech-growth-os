@@ -105,6 +105,7 @@ test("modo real no introduce aliados ficticios ni sobreescribe fichas sin confir
   const confirmed = upsertPartner(db, { name: "Aliado verificado", agreement: "acuerdo_escrito", focus: "Acuerdo documentado" }, { by: "ceo" });
   assert.equal(confirmed.name, "Aliado verificado");
   assert.equal(partnerOverview(db, []).partners.length, 1);
+  assert.equal(partnerOverview(db, []).partners[0].profile, null); // perfiles públicos no son acuerdos verificables
   db.partners["gran-royal"] = { ...structuredClone(ensurePartners({ companies: {} })["gran-royal"]), focus: "Actualización manual no corroborada" };
   ensurePartners(db);
   assert.equal(db.partners["gran-royal"].focus, "Actualización manual no corroborada");
