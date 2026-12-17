@@ -107,6 +107,7 @@ export function addReferral(db, companyId, input, { by = null, now = new Date() 
   ensurePartners(db);
   const c = db.companies[companyId]; if (!c) throw Error("Empresa no encontrada.");
   const partner = db.partners[input.partnerId]; if (!partner || !partner.active) throw Error("Aliado inválido o inactivo.");
+  if (db.mode === "real" && partner.needsReview && !partner.updatedBy) throw Error("Confirme la ficha del aliado antes de registrar una derivación real.");
   const r = { id: "ref-" + now.getTime().toString(36) + "-" + Math.random().toString(36).slice(2, 6), partnerId: partner.id,
     direction: pick(input.direction ?? "a_aliado", DIRECTIONS, "Dirección"), status: "propuesta", need: str(input.need, 200), note: str(input.note, 400),
     at: now.toISOString(), by, history: [{ status: "propuesta", at: now.toISOString(), by }] };
@@ -122,7 +123,7 @@ export function setReferralStatus(db, companyId, referralId, status, { by = null
 export function partnerOverview(db, companies) {
   ensurePartners(db);
   const refs = companies.flatMap(c => (c.referrals || []).map(r => ({ ...r, companyId: c.id, companyName: c.name })));
-  const partners = Object.values(db.partners).map(p => { const mine = refs.filter(r => r.partnerId === p.id);
+  const partners = Object.values(db.partners).filter(p => db.mode !== "real" || !p.needsReview || !!p.updatedBy).map(p => { const mine = refs.filter(r => r.partnerId === p.id);
     return { ...p, brand: BRANDS[p.id] || null, profile: db.mode === "real" ? null : PROFILES[p.id] || null, stats: { total: mine.length, activas: mine.filter(r => !["ganada", "perdida"].includes(r.status)).length, ganadas: mine.filter(r => r.status === "ganada").length,
       haciaAliado: mine.filter(r => r.direction === "a_aliado").length, desdeAliado: mine.filter(r => r.direction === "desde_aliado").length } }; });
   return { partners, referrals: refs.sort((a, b) => b.at.localeCompare(a.at)), agreements: AGREEMENTS, relations: RELATIONS, directions: DIRECTIONS, states: REFERRAL_STATES };
