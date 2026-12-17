@@ -408,7 +408,7 @@ async function vDetail(skip,version=renderVersion){const id=sel;if(!id)return;if
        ...profile.socialLinks.map(x=>external(friendly(x.network),x.url))),
      originalImage,imageArea,
      h("p",{class:"mut small"},"Fuente: "+(profile.sourceUrl||"no disponible")+" · consulta "+(c.web.auditedAt||"").slice(0,16).replace("T"," ")+
-       ". Los enlaces se encontraron en la portada; no se ha verificado la titularidad de las redes ni los derechos de las imágenes.")
+       ". Los enlaces se encontraron en la portada; no se ha verificado la titularidad de las redes ni los derechos de las imágenes."))
    :h("p",{class:"mut small"},"Todavía no hay investigación del sitio oficial. Utiliza «Analizar sitio web» para obtener datos observables; si la empresa no tiene web, no se inventarán."),
    h("h3",{},"Por qué podría ser un cliente objetivo"),
    verifiedNeeds.length?verifiedNeeds.map(n=>h("div",{class:"small fac"},
