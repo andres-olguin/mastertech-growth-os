@@ -68,7 +68,7 @@ La API controla estos permisos en cada solicitud y scope por propietario, no sol
 - Cada aliado tiene su página con su logo y sus colores (Gran Royal: dorado sobre negro con tipografía serif; Resonance Solutions y Resonance Reels: rojo sobre carbón). Logos recortados de sus perfiles públicos en `assets/partner-*.png`, servidos por la lista cerrada de `/brand/`.
 - Perfil público investigado con fecha y fuentes (`PROFILES` en `partners.mjs`): qué hacen, oferta, cobertura, planes publicados, hallazgos e ideas para conversar (marcadas como sugerencias, no acuerdos). Instagram no permite lectura automática: se usaron capturas públicas.
 - Los datos iniciales se refrescan con nueva investigación solo mientras nadie los haya editado en la aplicación.
-- 92/92 pruebas; QA visual de las tres páginas sin logos rotos.
+- 91/91 pruebas (incluye logos servidos y rutas no permitidas); QA visual de las tres páginas sin logos rotos.
 
 ### Validación y siguientes pasos
 - 84/84 pruebas Node v24.24.0; test de integración HTTP del ciclo de cuentas, roles, ámbito del comercial, campos financieros, revocación/sesión, rechazo de modo real y colisión de puerto; ejecución del script UI contra API real usando DOM mínimo. No se ejecutó PowerShell, navegador real/móvil ni Gemini real en esta entrega.
