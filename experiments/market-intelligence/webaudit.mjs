@@ -82,6 +82,7 @@ export function extractPublicProfile(html, { finalUrl = "" } = {}) {
 export function analyzeHtml(html, { finalUrl, status = 200, ttfbMs = 0, totalMs = 0, headers = {}, industry = "", year = new Date().getFullYear() } = {}) {
   const obs = []; const add = (categoria, id, kind, evidencia, severidad, need) => obs.push({ categoria, id, kind, evidencia, severidad, need });
   const h = html || "";
+  const publicProfile = extractPublicProfile(h,{finalUrl});
   if (finalUrl && finalUrl.startsWith("http://")) add("seguridad", "sin_https", "hecho", `la portada termina en ${finalUrl} (HTTP sin cifrado)`, "alta", "sitio_sin_https");
   if (status >= 400) add("rendimiento", "http_error", "hecho", `la portada respondió HTTP ${status}`, "alta", "sitio_caido_o_lento");
   if (ttfbMs > LIMITS.slowTtfbMs || totalMs > LIMITS.slowTotalMs) add("rendimiento", "lento", "hecho", `tiempo al primer byte ${ttfbMs} ms, descarga total ${totalMs} ms (medición única)`, "media", "sitio_caido_o_lento");
@@ -103,11 +104,11 @@ export function analyzeHtml(html, { finalUrl, status = 200, ttfbMs = 0, totalMs 
   const unlabeled = inputs.filter(t => !attr(t, "aria-label") && !attr(t, "placeholder") && !(attr(t, "id") && new RegExp(`for\\s*=\\s*["']${attr(t, "id")}["']`, "i").test(h))).length;
   const a11y = [!lang ? "sin atributo lang" : "", imgs.length && noAlt / imgs.length > 0.5 ? `${noAlt}/${imgs.length} imágenes sin alt` : "", unlabeled ? `${unlabeled} campo(s) sin etiqueta` : ""].filter(Boolean);
   if (a11y.length) add("accesibilidad", "a11y_basica", "hecho", a11y.join("; "), a11y.length >= 2 ? "media" : "baja", a11y.length >= 2 ? "accesibilidad_deficiente" : undefined);
-  const contact = /href\s*=\s*["'](mailto:|tel:|https?:\/\/(wa\.me|api\.whatsapp\.com))/i.test(h);
+  const contact = /href\s*=\s*["'](mailto:|tel:|https?:\/\/(wa\.me|api\.whatsapp\.com))/i.test(h) || !!publicProfile.contactUrl;
   const form = /<form\b/i.test(h);
   if (!contact && !form) add("presencia", "sin_contacto", "hecho", "no se encontró correo, teléfono, WhatsApp ni formulario en la portada", "alta", "sin_contacto_visible");
   else if (!form) add("presencia", "sin_formulario", "hecho", "sin formulario de contacto en la portada", "baja", "sin_formulario_contacto");
-  const social = [...new Set((h.match(/https?:\/\/(?:www\.)?(facebook|instagram|linkedin|tiktok|youtube|twitter|x)\.com\/[^\s"'<>]+/gi) || []).map(u => u.match(/(facebook|instagram|linkedin|tiktok|youtube|twitter|x)\.com/i)[1].toLowerCase()))];
+  const social = publicProfile.socialLinks.map(x=>x.network);
   if (!social.length) add("presencia", "sin_redes", "hecho", "la portada no enlaza redes sociales", "baja", "sin_redes_enlazadas");
   const platform = /cdn\.shopify|Shopify\.theme/i.test(h) ? "shopify" : /wp-content|wp-json/i.test(h) ? "wordpress" : /wixstatic|wix\.com/i.test(h) ? "wix" : /squarespace/i.test(h) ? "squarespace" : /woocommerce/i.test(h) ? "woocommerce" : "desconocida";
   const shop = /add[-_ ]to[-_ ]cart|carrito|woocommerce|cdn\.shopify|checkout/i.test(h);
@@ -115,7 +116,7 @@ export function analyzeHtml(html, { finalUrl, status = 200, ttfbMs = 0, totalMs 
   const years = [...h.matchAll(/(?:©|&copy;|copyright)\s*(?:\d{4}\s*[-–]\s*)?(\d{4})/gi)].map(m => Number(m[1])).filter(y => y > 1995 && y <= year);
   if (years.length && Math.max(...years) <= year - 3) add("contenido", "posible_desactualizado", "inferencia", `el pie indica © ${Math.max(...years)} (puede ser solo un texto sin actualizar)`, "baja", "sitio_desactualizado");
   const hsts = !!headers["strict-transport-security"]; if (finalUrl?.startsWith("https://") && !hsts) add("seguridad", "sin_hsts", "hecho", "sin cabecera Strict-Transport-Security", "baja");
-  return { observations: obs, summary: { title, platform, social, bytes, scripts, images: imgs.length, hasViewport: viewport, hasForm: form, status, ttfbMs, totalMs, publicProfile: extractPublicProfile(h,{finalUrl}) } };
+  return { observations: obs, summary: { title, platform, social, bytes, scripts, images: imgs.length, hasViewport: viewport, hasForm: form, status, ttfbMs, totalMs, publicProfile } };
 }
 
 export async function auditSite(url, { fetchImpl = globalThis.fetch, allowLocal = false, industry = "", now = new Date(), limits = LIMITS } = {}) {
