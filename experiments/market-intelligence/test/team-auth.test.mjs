@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync,mkdtempSync,rmSync} from "node:fs";
@@ -70,7 +71,7 @@ test("cuentas: bootstrap, invitación única, RBAC, alcance por propietario, fin
 test("cuentas con datos reales: solo sobre la base cifrada y nunca dentro de un repositorio Git",()=>{
  const dir=mkdtempSync(join(tmpdir(),"growth-team-"));try{
  const env={MI_PASSPHRASE:"frase-de-prueba-larga"};
- assert.throws(()=>openStore({real:true,path:new URL("../.data/real.json",import.meta.url).pathname,env}),/Git/);
+ assert.throws(()=>openStore({real:true,path:fileURLToPath(new URL("../.data/real.json",import.meta.url)),env}),/Git/);
  assert.throws(()=>openStore({real:true,path:join(dir,"r.json"),env:{MI_PASSPHRASE:"corta"}}),/MI_PASSPHRASE/);
  const auth=createTeamAuth({file:join(dir,"accounts.json")});const store=openStore({real:true,path:join(dir,"r.json"),env});
  assert.doesNotThrow(()=>createApp({store,auth}));
