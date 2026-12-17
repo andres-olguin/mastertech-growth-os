@@ -62,7 +62,7 @@ export function osm(text, { country = "", source = "osm" } = {}) {
   const els = JSON.parse(text).elements || [];
   return els.filter(e => e.tags?.name).map(e => { const t = e.tags; let ind = "";
     for (const [k, m] of Object.entries(OSM_INDUSTRY)) if (t[k]) { ind = typeof m === "string" ? m : m[t[k]] || ""; if (ind) break; }
-    return { nombre: t.name, sitio_web: t.website || t["contact:website"] || "", pais: t["addr:country"] || country, region: t["addr:state"] || t["addr:province"] || "", ciudad: t["addr:city"] || "",
+    return { nombre: t.name, sitio_web: t.website || t["contact:website"] || t.url || "", pais: t["addr:country"] || country, region: t["addr:state"] || t["addr:province"] || "", ciudad: t["addr:city"] || "",
       industria: ind, empleados: "", fuente: source, fuente_url: `osm://${e.type || "el"}/${e.id}`, necesidades: "", redes: "", nota: "" }; });
 }
 export const ADAPTERS = { csv: null, generic: genericCsv, denue, ocds, osm };

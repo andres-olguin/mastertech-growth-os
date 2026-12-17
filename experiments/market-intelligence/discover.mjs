@@ -7,8 +7,8 @@
 import { osm } from "./adapters.mjs";
 
 export const OVERPASS_ENDPOINTS = Object.freeze([
-  "https://overpass.private.coffee/api/interpreter",   // global, sin límite de solicitudes
-  "https://ovp.dresel.systems/api-sa/interpreter",      // Sudamérica, 4 consultas simultáneas por IP
+  "https://ovp.dresel.systems/api-sa/interpreter",      // Sudamérica, 4 consultas simultáneas por IP (verificado con Viña del Mar, 17-12-2026)
+  "https://overpass.private.coffee/api/interpreter",   // global, sin límite de solicitudes (caído el 17-12-2026)
   "https://maps.vk.com/osm/tools/overpass/api/interpreter" // global, sin límite informado
 ]);
 export const OSM_ATTRIBUTION = "Datos © colaboradores de OpenStreetMap (ODbL)";
@@ -32,10 +32,10 @@ export function buildOverpassQuery({ commune, category = "todas", website = "tod
   const cat = CATEGORIES[category]; if (!cat) throw Error("Rubro inválido.");
   if (!Object.hasOwn(WEBSITE, website)) throw Error("Filtro de sitio web inválido.");
   const n = Math.max(1, Math.min(150, Number(limit) || 60));
-  const web = website === "con" ? '["website"]' : website === "sin" ? '[!"website"][!"contact:website"]' : "";
+  const web = website === "con" ? '["website"]' : website === "sin" ? '[!"website"][!"contact:website"][!"url"]' : "";
   const esc = name.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
   return `[out:json][timeout:25];area["name"="${esc}"]["boundary"="administrative"]["admin_level"="8"]->.a;(` +
-    cat.filters.map(f => `nwr(area.a)["name"]${f}${web};`).join("") + `);out tags center ${n};`;
+    cat.filters.map(f => `nwr(area.a)["name"]${f}${web};`).join("") + `);out tags center ${Math.min(300, n * 2)};`; // el doble: luego se excluyen cadenas
 }
 
 export async function discoverOsm({ commune, category = "todas", website = "todas", limit = 60, country = "CL", fetchImpl = globalThis.fetch, timeoutMs = 35000, endpoints = OVERPASS_ENDPOINTS } = {}) {
@@ -46,19 +46,26 @@ export async function discoverOsm({ commune, category = "todas", website = "toda
       r = await fetchImpl(url, { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded", "user-agent": "MasterTechGrowthOS/0.5 (contacto@mastertechg.com)" },
         body: "data=" + encodeURIComponent(query), signal: AbortSignal.timeout(timeoutMs) });
     } catch { r = null; last = "conexión"; continue; }
-    if (r.ok) break;
+    if (r.ok) {
+      // Algunos servidores responden 200 con una página HTML de error o un JSON con «runtime error»: cuenta como falla.
+      let json = null; try { json = JSON.parse(await r.text()); } catch { json = null; }
+      if (json && Array.isArray(json.elements) && !/runtime error/i.test(String(json.remark || ""))) { r = json; break; }
+      last = "respuesta inválida"; r = null; continue;
+    }
     if (r.status === 400) throw Error("La consulta no fue aceptada por OpenStreetMap. Revisa el nombre de la comuna.");
     last = String(r.status); r = null; // 429, 5xx u otro: probar el siguiente servidor
   }
   if (!r) throw Error(last === "conexión" ? "No se pudo conectar con OpenStreetMap. Revisa tu conexión e intenta de nuevo en un minuto."
     : "Los servidores de OpenStreetMap están ocupados (último error " + last + "). Intenta de nuevo en uno o dos minutos.");
-  const text = await r.text();
+  // Las cadenas con marca nacional (Jumbo, Lider, farmacias de cadena…) no son prospectos realistas: se excluyen.
+  const chains = r.elements.filter(e => e.tags?.brand || e.tags?.["brand:wikidata"]).length;
+  const own = { elements: r.elements.filter(e => !(e.tags?.brand || e.tags?.["brand:wikidata"])) };
   let rows;
-  try { rows = osm(text, { country, source: "osm" }); } catch { throw Error("Respuesta de OpenStreetMap no válida."); }
+  try { rows = osm(JSON.stringify(own), { country, source: "osm" }); } catch { throw Error("Respuesta de OpenStreetMap no válida."); }
   const city = String(commune).trim();
   for (const row of rows) {
     if (!row.ciudad) row.ciudad = city;
     if (!row.sitio_web) row.nota = "OpenStreetMap no registra sitio web: verificar antes de ofrecer.";
   }
-  return { rows: rows.slice(0, Number(limit) || 60), attribution: OSM_ATTRIBUTION };
+  return { rows: rows.slice(0, Number(limit) || 60), chains, attribution: OSM_ATTRIBUTION };
 }

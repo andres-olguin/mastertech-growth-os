@@ -125,7 +125,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
       const t = Date.now(); if (t - lastDiscover < 20000) return send(429, { error: "Espera unos segundos entre búsquedas (política de uso de OpenStreetMap)." }); lastDiscover = t;
       const found = await discoverOsm({ commune: b.commune, category: b.category, website: b.website, limit: b.limit, fetchImpl });
       const r = importRows(db, found.rows, { now: now() }); persist(); if (auth) auth.record(user, "company.discover", String(b.commune || "") + ":" + r.added);
-      return send(200, { ...r, found: found.rows.length, attribution: found.attribution }); }
+      return send(200, { ...r, found: found.rows.length, chains: found.chains, attribution: found.attribution }); }
     if (p === "/api/import") {requirePermission(user,"import"); const text = String(b.text || ""); const ad = b.adapter || "csv"; if (!(ad in ADAPTERS)) return send(400, { error: "adaptador desconocido" });
       const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: b.pais || "", map: b.map, source: b.source }); const r = importRows(db, rows, { now: now(), limit: b.limit && Number(b.limit) }); persist(); if(auth)auth.record(user,"company.import",String(r.added)); return send(200, r); }
     if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit|assign|referral|referral-status)$/))) return send(404, { error: "no encontrado" });
