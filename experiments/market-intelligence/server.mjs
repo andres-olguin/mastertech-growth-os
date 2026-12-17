@@ -30,7 +30,7 @@ const BRAND = new Map([
   ["partner-resonance-solutions.png", "image/png"],
   ["partner-resonance-reels.png", "image/png"],
 ]);
-const MANIFEST = { name: "MasterTech Growth OS", short_name: "Growth OS", lang: "es", start_url: "/", scope: "/", display: "standalone", background_color: "#071229", theme_color: "#071229",
+const MANIFEST = { name: "MasterTech OS · Comercial", short_name: "MasterTech OS", lang: "es", start_url: "/", scope: "/", display: "standalone", background_color: "#071229", theme_color: "#071229",
   icons: [192, 512].map(n => ({ src: "/brand/mastertech-m-v1-"+n+".png", sizes: n+"x"+n, type: "image/png", purpose: "any" })) };
 const MAX_BODY = 25 * 1024 * 1024;
 const FINAL = new Set(["ganado", "perdido", "no_contactar"]);
