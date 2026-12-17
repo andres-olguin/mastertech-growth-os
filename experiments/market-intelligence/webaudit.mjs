@@ -122,16 +122,32 @@ export async function auditSite(url, { fetchImpl = globalThis.fetch, allowLocal 
   const base = { url, auditedAt: now.toISOString() };
   let u;
   try { u = await assertPublicTarget(/^[a-z]+:\/\//i.test(url) ? url : "https://" + url, { allowLocal }); } catch (e) { return { ...base, skipped: "destino_no_permitido", error: e.message, observations: [], needs: [] }; }
-  const get = async (target, max) => { const t0 = performance.now(); const res = await fetchImpl(target, { redirect: "follow", headers: { "user-agent": UA, accept: "text/html,*/*;q=0.5" }, signal: AbortSignal.timeout(limits.timeoutMs) });
-    const ttfb = Math.round(performance.now() - t0); const reader = res.body?.getReader?.(); let buf = Buffer.alloc(0);
-    if (reader) { for (;;) { const { done, value } = await reader.read(); if (done) break; buf = Buffer.concat([buf, value]); if (buf.length >= max) { await reader.cancel(); break; } } } else buf = Buffer.from(await res.text());
-    return { res, text: buf.toString("utf8"), ttfb, total: Math.round(performance.now() - t0) }; };
+  const get = async (target, max) => {
+    const t0 = performance.now();
+    let current = target, res;
+    for (let redirects = 0; redirects <= 3; redirects++) {
+      // Validar cada redirección: fetch() con redirect:follow podría saltar a IPs privadas.
+      await assertPublicTarget(current,{allowLocal});
+      res = await fetchImpl(current, {redirect:"manual",headers:{"user-agent":UA,accept:"text/html,*/*;q=0.5"},signal:AbortSignal.timeout(limits.timeoutMs)});
+      if (![301,302,303,307,308].includes(res.status)) {
+        const ttfb = Math.round(performance.now()-t0);
+        const reader = res.body?.getReader?.();let buf=Buffer.alloc(0);
+        if (reader) {for(;;){const {done,value}=await reader.read();if(done)break;buf=Buffer.concat([buf,value]);if(buf.length>=max){await reader.cancel();break}}}
+        else buf=Buffer.from(await res.text());
+        return {res,text:buf.toString("utf8"),ttfb,total:Math.round(performance.now()-t0),finalUrl:current};
+      }
+      const next = res.headers?.get?.("location");
+      if (!next) throw Error("Redirección web sin destino.");
+      current = new URL(next,current).href;
+    }
+    throw Error("Demasiadas redirecciones web.");
+  };
   try { const r = await get(new URL("/robots.txt", u).href, 100_000);
     if (r.res.ok && !parseRobots(r.text)(u.pathname || "/")) return { ...base, skipped: "robots_txt", error: "robots.txt no permite acceder a la portada", observations: [], needs: [] }; } catch { /* sin robots: se continúa */ }
   let page; try { page = await get(u.href, limits.maxBytes); } catch (e) {
     const ob = [{ categoria: "rendimiento", id: "sin_respuesta", kind: "hecho", evidencia: `no se pudo obtener la portada (${e.name === "TimeoutError" ? "tiempo agotado" : e.cause?.code || e.message}); medición única`, severidad: "alta", need: "sitio_caido_o_lento" }];
     return { ...base, reachable: false, observations: ob, needs: needsOf(ob) }; }
-  const finalUrl = page.res.url || u.href; const headers = Object.fromEntries(page.res.headers?.entries?.() || []);
+  const finalUrl = page.finalUrl || page.res.url || u.href; const headers = Object.fromEntries(page.res.headers?.entries?.() || []);
   const a = analyzeHtml(page.text, { finalUrl, status: page.res.status, ttfbMs: page.ttfb, totalMs: page.total, headers, industry, year: now.getFullYear() });
   return { ...base, finalUrl, reachable: page.res.status < 400, ...a, needs: needsOf(a.observations) };
 }
