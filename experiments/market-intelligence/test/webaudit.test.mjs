@@ -9,6 +9,7 @@ let srv, base, hits;
 before(async () => { hits = []; srv = createServer((req, res) => { hits.push(req.url + "|" + req.headers["user-agent"]);
   if (req.url === "/robots.txt") { res.end(req.headers.host && base && req.headers["x-t"] ? "" : (globalThis.__robots || "")); return; }
   const m = { "/good/": GOOD, "/bad/": BAD }[req.url.split("?")[0]];
+  if (req.url.startsWith("/loop")) { res.statusCode = 302; res.setHeader("location","/loop"); return res.end(); }
   if (req.url.startsWith("/err")) { res.statusCode = 503; return res.end("x"); }
   res.setHeader("content-type", "text/html"); res.end(m ?? GOOD); });
   await new Promise(r => srv.listen(0, "127.0.0.1", r)); base = `http://127.0.0.1:${srv.address().port}`; });
@@ -84,4 +85,12 @@ test("metadatos de imágenes de terceros, URLs javascript y red local no se mues
   assert.equal(p.socialLinks.length,0);
   const other=extractPublicProfile('<meta property="og:image" content="http://empresa.example/banner.jpg">',{finalUrl:"https://empresa.example/"});
   assert.equal(other.imageUrl,null);
+});
+
+test("auditoría corta redirecciones excesivas sin seguirlas indefinidamente", async () => {
+  globalThis.__robots="";hits.length=0;
+  const a=await auditSite(base+"/loop",{allowLocal:true});
+  assert.equal(a.reachable,false);
+  assert.match(a.observations[0].evidencia,/Demasiadas redirecciones/);
+  assert.ok(hits.filter(x=>x.startsWith("/loop")).length<=4);
 });
