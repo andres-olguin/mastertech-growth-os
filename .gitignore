@@ -15,3 +15,10 @@ coverage/
 __MACOSX/
 *.db-wal
 *.db-shm
+
+# Datos reales de prospección: nunca en Git (MTS-POL-012). Cifrados y fuera del repo por diseño; esto es una red de seguridad.
+*.enc
+*.enc.bak
+real-market-intel*
+experiments/market-intelligence/.data/
+experiments/market-intelligence/private/
