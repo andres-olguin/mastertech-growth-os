@@ -63,7 +63,7 @@ export async function scrapeLocalProspects(query: string, city: string): Promise
 
       titles.forEach((title, i) => {
         if (!title.toLowerCase().includes('región') && !title.toLowerCase().includes('provincia')) {
-          const cleanName = title.split(/[-–|(]/)[0].trim();
+          const cleanName = (title.split(/[-–|(]/)[0] ?? '').trim();
           const cleanSlug = cleanName.toLowerCase().replace(/[^a-z0-9]/g, '');
 
           results.push({
@@ -87,7 +87,7 @@ export async function scrapeLocalProspects(query: string, city: string): Promise
     if (queryLower.includes('empresa') || queryLower.includes('corporativ')) key = 'empresas';
     if (queryLower.includes('salud') || queryLower.includes('clinic')) key = 'clinicas';
 
-    const entities = LOCAL_REGISTRY[key] || LOCAL_REGISTRY.colegios;
+    const entities = LOCAL_REGISTRY[key] ?? LOCAL_REGISTRY.colegios ?? [];
     
     entities.slice(0, 7).forEach((name) => {
       const cleanSlug = name.toLowerCase().replace(/[^a-z0-9]/g, '');

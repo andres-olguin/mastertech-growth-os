@@ -6,6 +6,17 @@ dist/
 .DS_Store
 Thumbs.db
 
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+yarn.lock
+
 # Local configuration and generated test/build files
 .env.*
 !.env.example

@@ -16,6 +16,41 @@ model Tenant {
   offers      Offer[]
   campaigns   Campaign[]
   leads       Lead[]
+  users       User[]
+}
+
+// 1b. Usuarios con rol por empresa (roles alineados a experiments/market-intelligence/team-auth.mjs)
+//     ceo = Dirección general, coo = Operaciones, hr = Recursos humanos, seller = Comercial, reader = Lector
+model User {
+  id           String     @id @default(uuid())
+  tenantId     String
+  username     String
+  name         String
+  role         String     @default("reader")
+  active       Boolean    @default(true)
+  salt         String
+  passwordHash String
+  createdAt    DateTime   @default(now())
+
+  tenant       Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  sessions     Session[]
+  assignedLeads Lead[]    @relation("LeadAssignee")
+
+  @@unique([tenantId, username])
+  @@index([tenantId])
+}
+
+// 1c. Sesiones persistidas (cookie opaca; en DB solo el digest SHA-256 del token)
+model Session {
+  id         String   @id @default(uuid())
+  tokenHash  String   @unique
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 // 2. Offer Engine (Qué vende la empresa)
@@ -62,8 +97,13 @@ model Lead {
   score        Int       @default(0)
   priority     String    @default("LOW") // CRITICAL_HOT, HIGH, MEDIUM, LOW
   status       String    @default("DETECTED") // DETECTED, CONTACTED, QUALIFIED, WON, LOST
+  assignedToId String?
   createdAt    DateTime  @default(now())
 
   tenant       Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   campaign     Campaign? @relation(fields: [campaignId], references: [id], onDelete: SetNull)
+  assignedTo   User?     @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([assignedToId])
 }

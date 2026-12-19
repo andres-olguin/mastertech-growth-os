@@ -44,7 +44,7 @@ export async function dispatchCampaignGeneration(payload: OfferEventPayload): Pr
       broadcastEvent('campaign_generated', {
         campaign: b2cCampaign,
         tenantId: payload.tenantId
-      });
+      }, payload.tenantId);
 
       // 2. Campaña B2B (Outreach Corporativo / Alianzas)
       const b2bHeadline = `Alianza Estratégica: ${payload.title}`;
@@ -64,7 +64,7 @@ export async function dispatchCampaignGeneration(payload: OfferEventPayload): Pr
       broadcastEvent('campaign_generated', {
         campaign: b2bCampaign,
         tenantId: payload.tenantId
-      });
+      }, payload.tenantId);
 
       console.log(`[Engine Worker] Campañas con enlaces de WhatsApp generadas para ${payload.offerId}\n`);
     } catch (error: any) {

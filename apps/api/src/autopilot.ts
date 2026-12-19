@@ -58,9 +58,9 @@ export function startAutopilot(intervalMinutes: number = 2) {
 async function runAutopilotCycle() {
   if (!autopilotActive) return;
 
-  const city = CITIES[cycleIndex % CITIES.length];
-  const query = QUERIES[cycleIndex % QUERIES.length];
-  const service = SERVICES[cycleIndex % SERVICES.length];
+  const city = CITIES[cycleIndex % CITIES.length]!;
+  const query = QUERIES[cycleIndex % QUERIES.length]!;
+  const service = SERVICES[cycleIndex % SERVICES.length]!;
   cycleIndex++;
 
   try {
@@ -134,7 +134,7 @@ async function runAutopilotCycle() {
           }
         });
 
-        broadcastEvent('lead_qualified', lead);
+        broadcastEvent('lead_qualified', lead, tenant.id);
         newLeadsCount++;
       }
     }
@@ -174,7 +174,7 @@ async function runAutopilotCycle() {
       city,
       postsCount: postConfigs.length,
       timestamp: new Date()
-    });
+    }, tenant.id);
 
     console.log(`[Autopilot 18 Septiembre Finalizado] ${newLeadsCount} prospectos agregados | ${postConfigs.length} campañas activas para ${city}.`);
   } catch (err: any) {

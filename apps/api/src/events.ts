@@ -1,20 +1,28 @@
-import { EventEmitter } from 'events';
 import { Response } from 'express';
 
-class EventBroker extends EventEmitter {}
-export const broker = new EventBroker();
+// Clientes SSE registrados con su tenant: cada empresa solo recibe sus propios eventos.
+interface SSEClient {
+  res: Response;
+  tenantId: string;
+}
 
-// Lista de clientes conectados a SSE
-let clients: Response[] = [];
+let clients: SSEClient[] = [];
 
-export function addSSEClient(res: Response) {
-  clients.push(res);
+export function addSSEClient(res: Response, tenantId: string) {
+  const client: SSEClient = { res, tenantId };
+  clients.push(client);
   res.on('close', () => {
-    clients = clients.filter(client => client !== res);
+    clients = clients.filter(c => c !== client);
   });
 }
 
-export function broadcastEvent(event: string, data: any) {
+// Si tenantId está presente, el evento solo se entrega a clientes de esa empresa.
+// Sin tenantId, el evento es global (p. ej. estado del autopilot).
+export function broadcastEvent(event: string, data: any, tenantId?: string) {
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  clients.forEach(client => client.write(payload));
+  for (const client of clients) {
+    if (!tenantId || client.tenantId === tenantId) {
+      client.res.write(payload);
+    }
+  }
 }

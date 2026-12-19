@@ -1,4 +1,4 @@
-import express, { Request, Response } from 'express';
+import express, { NextFunction, Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -9,6 +9,13 @@ import { addSSEClient, broadcastEvent } from './events';
 import { scrapeLocalProspects } from './scraper';
 import { generateOrganicCampaigns } from './contentEngine';
 import { startAutopilot, stopAutopilot, getAutopilotStatus } from './autopilot';
+import {
+  attachUser, requireAuth, requirePerm, resolveOwnTenant, has,
+  loginUser, issueSession, destroySession,
+  sessionCookieHeader, clearSessionCookieHeader,
+  validateCredentials, createUserRecord, publicUserView, permissionsOf,
+  getBootstrapCode, ROLES, ROLE_NAMES, RoleName
+} from './auth';
 
 dotenv.config();
 
@@ -16,8 +23,13 @@ const app = express();
 const prisma = new PrismaClient();
 const PORT = process.env.PORT || 4000;
 
-app.use(cors());
+// CORS: por defecto solo mismo origen. Define MT_CORS_ORIGINS (lista separada por comas) para frontends externos.
+const corsOrigins = (process.env.MT_CORS_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean);
+app.use(cors({ origin: corsOrigins.length ? corsOrigins : false, credentials: true }));
 app.use(express.json());
+
+// Resuelve req.user desde la cookie de sesión en cada request
+app.use(attachUser(prisma));
 
 // Archivos estáticos
 app.use(express.static(path.join(process.cwd(), 'apps/web')));
@@ -41,17 +53,17 @@ app.get('/fiestas-patrias', (req: Request, res: Response) => {
 });
 
 // Control manual del Autopilot (Start / Stop)
-app.get('/api/autopilot/status', (req: Request, res: Response) => {
+app.get('/api/autopilot/status', requireAuth, (req: Request, res: Response) => {
   res.json({ active: getAutopilotStatus() });
 });
 
-app.post('/api/autopilot/start', (req: Request, res: Response) => {
-  const started = startAutopilot(2); // 2 minutos por ciclo para máxima actividad
+app.post('/api/autopilot/start', requirePerm('autopilot:manage'), (req: Request, res: Response) => {
+  startAutopilot(2); // 2 minutos por ciclo para máxima actividad
   res.json({ message: 'Autopilot encendido', active: true });
 });
 
-app.post('/api/autopilot/stop', (req: Request, res: Response) => {
-  const stopped = stopAutopilot();
+app.post('/api/autopilot/stop', requirePerm('autopilot:manage'), (req: Request, res: Response) => {
+  stopAutopilot();
   res.json({ message: 'Autopilot pausado', active: false });
 });
 
@@ -61,36 +73,138 @@ app.get('/health', (req: Request, res: Response) => {
   res.json({ status: 'ok', service: 'MasterTech Growth OS - Core API', timestamp: new Date() });
 });
 
-// Stream SSE
-app.get('/api/events', (req: Request, res: Response) => {
+// Stream SSE — requiere sesión; cada cliente solo recibe eventos de su propia empresa
+app.get('/api/events', requireAuth, (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
   res.flushHeaders();
 
-  addSSEClient(res);
+  addSSEClient(res, req.user!.tenantId);
   res.write(`data: ${JSON.stringify({ type: 'CONNECTED', message: 'Conectado a Growth OS Live Stream' })}\n\n`);
 });
 
-// Tenants
-app.get('/api/tenants', async (req: Request, res: Response) => {
+// ---------- Autenticación y equipo ----------
+
+// Bootstrap inicial: crea el primer tenant + cuenta ceo. Solo funciona mientras no existan usuarios.
+// El código viene de MT_BOOTSTRAP_CODE o se imprime una sola vez en consola al arrancar.
+app.post('/api/auth/bootstrap', async (req: Request, res: Response) => {
+  try {
+    if (await prisma.user.count() > 0) {
+      return res.status(409).json({ error: 'El bootstrap inicial ya fue utilizado.' });
+    }
+    const { code, tenantName, tenantSlug, username, name, password } = req.body || {};
+    if (typeof code !== 'string' || code !== getBootstrapCode()) {
+      return res.status(401).json({ error: 'Código de bootstrap inválido.' });
+    }
+    if (!tenantName || !tenantSlug) {
+      return res.status(400).json({ error: 'tenantName y tenantSlug son requeridos.' });
+    }
+    const creds = validateCredentials(username, name, password);
+    const tenant = await prisma.tenant.create({
+      data: { name: String(tenantName).trim(), slug: String(tenantSlug).trim().toLowerCase() }
+    });
+    const user = await createUserRecord(prisma, tenant.id, creds, 'ceo');
+    const raw = await issueSession(prisma, user);
+    res.setHeader('Set-Cookie', sessionCookieHeader(raw));
+    res.status(201).json({ message: 'Cuenta inicial creada.', tenant, user: publicUserView(user) });
+  } catch (err: any) {
+    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error en bootstrap', details: err.statusCode ? undefined : err.message });
+  }
+});
+
+app.post('/api/auth/login', async (req: Request, res: Response) => {
+  try {
+    const user = await loginUser(prisma, req, req.body || {});
+    const raw = await issueSession(prisma, user);
+    res.setHeader('Set-Cookie', sessionCookieHeader(raw));
+    res.json({ message: 'Sesión iniciada.', user: publicUserView(user), permissions: permissionsOf(user.role) });
+  } catch (err: any) {
+    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error en login', details: err.statusCode ? undefined : err.message });
+  }
+});
+
+app.post('/api/auth/logout', async (req: Request, res: Response) => {
+  await destroySession(prisma, req);
+  res.setHeader('Set-Cookie', clearSessionCookieHeader());
+  res.json({ message: 'Sesión cerrada.' });
+});
+
+app.get('/api/auth/me', requireAuth, (req: Request, res: Response) => {
+  res.json({
+    user: req.user,
+    roleLabel: ROLE_NAMES[req.user!.role as RoleName] || req.user!.role,
+    permissions: permissionsOf(req.user!.role)
+  });
+});
+
+// Usuarios de la propia empresa
+app.get('/api/auth/users', requirePerm('users:read'), async (req: Request, res: Response) => {
+  const users = await prisma.user.findMany({
+    where: { tenantId: req.user!.tenantId },
+    orderBy: { createdAt: 'asc' }
+  });
+  res.json({ total: users.length, users: users.map(publicUserView) });
+});
+
+app.post('/api/auth/users', requirePerm('users:manage'), async (req: Request, res: Response) => {
+  try {
+    const { username, name, password, role } = req.body || {};
+    const roleStr = String(role ?? '');
+    if (!(ROLES as string[]).includes(roleStr)) {
+      return res.status(400).json({ error: `Rol inválido. Válidos: ${ROLES.join(', ')}` });
+    }
+    if (roleStr === 'ceo' && req.user!.role !== 'ceo') {
+      return res.status(403).json({ error: 'Solo Dirección puede crear cuentas con rol ceo.' });
+    }
+    const creds = validateCredentials(username, name, password);
+    const user = await createUserRecord(prisma, req.user!.tenantId, creds, roleStr as RoleName);
+    broadcastEvent('user_created', publicUserView(user), req.user!.tenantId);
+    res.status(201).json({ message: 'Usuario creado.', user: publicUserView(user) });
+  } catch (err: any) {
+    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error creando usuario', details: err.statusCode ? undefined : err.message });
+  }
+});
+
+app.post('/api/auth/users/:id/deactivate', requirePerm('users:manage'), async (req: Request, res: Response) => {
+  try {
+    const target = await prisma.user.findFirst({
+      where: { id: String(req.params.id), tenantId: req.user!.tenantId }
+    });
+    if (!target) return res.status(404).json({ error: 'Usuario no encontrado.' });
+    if (target.id === req.user!.id) return res.status(403).json({ error: 'No puedes desactivar tu propia cuenta.' });
+    if (target.role === 'ceo' && req.user!.role !== 'ceo') {
+      return res.status(403).json({ error: 'Solo Dirección puede desactivar cuentas ceo.' });
+    }
+    const updated = await prisma.user.update({ where: { id: target.id }, data: { active: false } });
+    await prisma.session.deleteMany({ where: { userId: target.id } });
+    res.json({ message: 'Usuario desactivado y sesiones revocadas.', user: publicUserView(updated) });
+  } catch (err: any) {
+    res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error desactivando usuario', details: err.statusCode ? undefined : err.message });
+  }
+});
+
+// Tenants — cada usuario solo ve su propia empresa
+app.get('/api/tenants', requireAuth, async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   try {
-    const tenants = await prisma.tenant.findMany({ orderBy: { createdAt: 'desc' } });
-    res.json({ total: tenants.length, tenants });
+    const tenant = await prisma.tenant.findUnique({ where: { id: req.user!.tenantId } });
+    res.json({ total: tenant ? 1 : 0, tenants: tenant ? [tenant] : [] });
   } catch (err: any) {
     res.status(500).json({ error: 'Error obteniendo tenants', details: err.message });
   }
 });
 
-app.post('/api/tenants', async (req: Request, res: Response) => {
+app.post('/api/tenants', requirePerm('tenants:manage'), async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   const { name, slug } = req.body;
   if (!name || !slug) return res.status(400).json({ error: 'name y slug son requeridos.' });
 
   try {
-    const tenant = await prisma.tenant.create({ data: { name, slug } });
-    broadcastEvent('tenant_created', tenant);
+    const tenant = await prisma.tenant.create({
+      data: { name: String(name).trim(), slug: String(slug).trim().toLowerCase() }
+    });
+    broadcastEvent('tenant_created', tenant, req.user!.tenantId);
     res.status(201).json({ message: 'Tenant registrado exitosamente', tenant });
   } catch (err: any) {
     res.status(500).json({ error: 'Error al registrar tenant', details: err.message });
@@ -98,9 +212,8 @@ app.post('/api/tenants', async (req: Request, res: Response) => {
 });
 
 // Ingesta de Ofertas
-app.post('/api/tenants/:tenantId/offers', async (req: Request, res: Response) => {
+app.post('/api/tenants/:tenantId/offers', requirePerm('offers:manage'), async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  const { tenantId } = req.params;
   const { title, targetCity, price, audience, objective } = req.body;
 
   if (!title || !targetCity || !audience || !objective) {
@@ -108,11 +221,8 @@ app.post('/api/tenants/:tenantId/offers', async (req: Request, res: Response) =>
   }
 
   try {
-    let targetTenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
-    if (!targetTenant) {
-      targetTenant = await prisma.tenant.findUnique({ where: { slug: tenantId } });
-    }
-    if (!targetTenant) return res.status(404).json({ error: 'Tenant no encontrado.' });
+    const targetTenant = await resolveOwnTenant(prisma, req, res);
+    if (!targetTenant) return;
 
     const offer = await prisma.offer.create({
       data: {
@@ -125,7 +235,7 @@ app.post('/api/tenants/:tenantId/offers', async (req: Request, res: Response) =>
       }
     });
 
-    broadcastEvent('offer_created', offer);
+    broadcastEvent('offer_created', offer, targetTenant.id);
 
     await dispatchCampaignGeneration({
       tenantId: offer.tenantId,
@@ -146,31 +256,26 @@ app.post('/api/tenants/:tenantId/offers', async (req: Request, res: Response) =>
 });
 
 // Campañas
-app.get('/api/tenants/:tenantId/campaigns', async (req: Request, res: Response) => {
+app.get('/api/tenants/:tenantId/campaigns', requirePerm('campaigns:read'), async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  const { tenantId } = req.params;
   try {
-    let targetTenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
-    if (!targetTenant) {
-      targetTenant = await prisma.tenant.findUnique({ where: { slug: tenantId } });
-    }
-    const resolvedId = targetTenant ? targetTenant.id : tenantId;
+    const targetTenant = await resolveOwnTenant(prisma, req, res);
+    if (!targetTenant) return;
 
     const campaigns = await prisma.campaign.findMany({
-      where: { tenantId: resolvedId },
+      where: { tenantId: targetTenant.id },
       include: { offer: true },
       orderBy: { createdAt: 'desc' }
     });
-    res.json({ tenantId: resolvedId, total: campaigns.length, campaigns });
+    res.json({ tenantId: targetTenant.id, total: campaigns.length, campaigns });
   } catch (err: any) {
     res.status(500).json({ error: 'Error obteniendo campañas', details: err.message });
   }
 });
 
 // Leads
-app.post('/api/tenants/:tenantId/leads', async (req: Request, res: Response) => {
+app.post('/api/tenants/:tenantId/leads', requirePerm('leads:manage'), async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  const { tenantId } = req.params;
   const {
     companyName,
     contactEmail,
@@ -186,11 +291,8 @@ app.post('/api/tenants/:tenantId/leads', async (req: Request, res: Response) => 
   }
 
   try {
-    let targetTenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
-    if (!targetTenant) {
-      targetTenant = await prisma.tenant.findUnique({ where: { slug: tenantId } });
-    }
-    const resolvedTenantId = targetTenant ? targetTenant.id : tenantId;
+    const targetTenant = await resolveOwnTenant(prisma, req, res);
+    if (!targetTenant) return;
 
     const scoringInput: ScoringCriteria = {
       industryMatch: !!criteria?.industryMatch,
@@ -205,7 +307,7 @@ app.post('/api/tenants/:tenantId/leads', async (req: Request, res: Response) => 
 
     const lead = await prisma.lead.create({
       data: {
-        tenant: { connect: { id: resolvedTenantId } },
+        tenant: { connect: { id: targetTenant.id } },
         companyName,
         contactEmail,
         city,
@@ -217,7 +319,7 @@ app.post('/api/tenants/:tenantId/leads', async (req: Request, res: Response) => 
       }
     });
 
-    broadcastEvent('lead_qualified', lead);
+    broadcastEvent('lead_qualified', lead, targetTenant.id);
 
     res.status(201).json({
       message: 'Lead procesado por Opportunity Engine y calificado exitosamente',
@@ -228,30 +330,110 @@ app.post('/api/tenants/:tenantId/leads', async (req: Request, res: Response) => 
   }
 });
 
-app.get('/api/tenants/:tenantId/leads', async (req: Request, res: Response) => {
+app.get('/api/tenants/:tenantId/leads', requirePerm('leads:read'), async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  const { tenantId } = req.params;
   try {
-    let targetTenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
-    if (!targetTenant) {
-      targetTenant = await prisma.tenant.findUnique({ where: { slug: tenantId } });
+    const targetTenant = await resolveOwnTenant(prisma, req, res);
+    if (!targetTenant) return;
+
+    // Visibilidad: el rol seller solo ve los leads que le fueron asignados (como maySee en team-auth)
+    const where: { tenantId: string; assignedToId?: string | null } = { tenantId: targetTenant.id };
+    if (req.user!.role === 'seller') {
+      where.assignedToId = req.user!.id;
+    } else if (req.query.assignedTo) {
+      where.assignedToId = req.query.assignedTo === 'unassigned' ? null : String(req.query.assignedTo);
     }
-    const resolvedId = targetTenant ? targetTenant.id : tenantId;
 
     const leads = await prisma.lead.findMany({
-      where: { tenantId: resolvedId },
+      where,
+      include: { assignedTo: { select: { id: true, name: true, username: true } } },
       orderBy: { score: 'desc' }
     });
-    res.json({ tenantId: resolvedId, total: leads.length, leads });
+    res.json({ tenantId: targetTenant.id, total: leads.length, leads });
   } catch (err: any) {
     res.status(500).json({ error: 'Error consultando leads', details: err.message });
   }
 });
 
-// Prospección manual
-app.post('/api/tenants/:tenantId/prospect', async (req: Request, res: Response) => {
+// Asignación de prospectos a un usuario de la misma empresa
+app.post('/api/tenants/:tenantId/leads/:leadId/assign', requirePerm('leads:assign'), async (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  const { tenantId } = req.params;
+  try {
+    const targetTenant = await resolveOwnTenant(prisma, req, res);
+    if (!targetTenant) return;
+
+    const lead = await prisma.lead.findFirst({
+      where: { id: String(req.params.leadId), tenantId: targetTenant.id }
+    });
+    if (!lead) return res.status(404).json({ error: 'Lead no encontrado en esta empresa.' });
+
+    const { userId } = req.body || {};
+    const includeAssignee = { assignedTo: { select: { id: true, name: true, username: true } } };
+
+    // userId vacío o null → desasignar
+    if (userId === null || userId === undefined || userId === '') {
+      const updated = await prisma.lead.update({
+        where: { id: lead.id },
+        data: { assignedToId: null },
+        include: includeAssignee
+      });
+      broadcastEvent('lead_assigned', updated, targetTenant.id);
+      return res.json({ message: 'Asignación removida.', lead: updated });
+    }
+
+    const assignee = await prisma.user.findFirst({
+      where: { id: String(userId), tenantId: targetTenant.id, active: true }
+    });
+    if (!assignee) return res.status(404).json({ error: 'Usuario no existe en esta empresa o está inactivo.' });
+
+    const updated = await prisma.lead.update({
+      where: { id: lead.id },
+      data: { assignedToId: assignee.id },
+      include: includeAssignee
+    });
+    broadcastEvent('lead_assigned', updated, targetTenant.id);
+    res.json({ message: `Lead asignado a ${assignee.name}.`, lead: updated });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Error asignando lead', details: err.message });
+  }
+});
+
+const LEAD_STATUSES = ['DETECTED', 'CONTACTED', 'QUALIFIED', 'WON', 'LOST'];
+
+// Actualización de estado: gestores (leads:manage) cualquier lead; seller solo los asignados a él
+app.patch('/api/tenants/:tenantId/leads/:leadId', requireAuth, async (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  try {
+    const targetTenant = await resolveOwnTenant(prisma, req, res);
+    if (!targetTenant) return;
+
+    const lead = await prisma.lead.findFirst({
+      where: { id: String(req.params.leadId), tenantId: targetTenant.id }
+    });
+    if (!lead) return res.status(404).json({ error: 'Lead no encontrado en esta empresa.' });
+
+    const canManage = has(req.user, 'leads:manage');
+    const canUpdateOwn = has(req.user, 'leads:update-own') && lead.assignedToId === req.user!.id;
+    if (!canManage && !canUpdateOwn) {
+      return res.status(403).json({ error: 'Permiso insuficiente para modificar este lead.' });
+    }
+
+    const { status } = req.body || {};
+    if (!LEAD_STATUSES.includes(String(status))) {
+      return res.status(400).json({ error: `status inválido. Válidos: ${LEAD_STATUSES.join(', ')}` });
+    }
+
+    const updated = await prisma.lead.update({ where: { id: lead.id }, data: { status: String(status) } });
+    broadcastEvent('lead_updated', updated, targetTenant.id);
+    res.json({ message: 'Lead actualizado.', lead: updated });
+  } catch (err: any) {
+    res.status(500).json({ error: 'Error actualizando lead', details: err.message });
+  }
+});
+
+// Prospección manual
+app.post('/api/tenants/:tenantId/prospect', requirePerm('prospect:run'), async (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
   const { query, city } = req.body;
 
   if (!query || !city) {
@@ -259,11 +441,8 @@ app.post('/api/tenants/:tenantId/prospect', async (req: Request, res: Response) 
   }
 
   try {
-    let targetTenant = await prisma.tenant.findUnique({ where: { id: tenantId } });
-    if (!targetTenant) {
-      targetTenant = await prisma.tenant.findUnique({ where: { slug: tenantId } });
-    }
-    const resolvedTenantId = targetTenant ? targetTenant.id : tenantId;
+    const targetTenant = await resolveOwnTenant(prisma, req, res);
+    if (!targetTenant) return;
 
     const rawProspects = await scrapeLocalProspects(query, city);
     const savedLeads = [];
@@ -282,7 +461,7 @@ app.post('/api/tenants/:tenantId/prospect', async (req: Request, res: Response) 
 
       const lead = await prisma.lead.create({
         data: {
-          tenant: { connect: { id: resolvedTenantId } },
+          tenant: { connect: { id: targetTenant.id } },
           companyName: p.name,
           contactEmail: p.email || 'contacto@empresa.cl',
           city: p.city,
@@ -294,7 +473,7 @@ app.post('/api/tenants/:tenantId/prospect', async (req: Request, res: Response) 
         }
       });
 
-      broadcastEvent('lead_qualified', lead);
+      broadcastEvent('lead_qualified', lead, targetTenant.id);
       savedLeads.push(lead);
     }
 
@@ -308,7 +487,7 @@ app.post('/api/tenants/:tenantId/prospect', async (req: Request, res: Response) 
 });
 
 // Generador de Contenido
-app.post('/api/content/generate', (req: Request, res: Response) => {
+app.post('/api/content/generate', requirePerm('content:generate'), (req: Request, res: Response) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   const { serviceType, city } = req.body;
   if (!serviceType || !city) {
@@ -319,8 +498,18 @@ app.post('/api/content/generate', (req: Request, res: Response) => {
   res.json({ serviceType, city, posts });
 });
 
-app.listen(PORT, () => {
+// Manejo global de errores (incluye errores con statusCode lanzados por auth)
+app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('[API Error]:', err);
+  res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error interno del servidor' });
+});
+
+app.listen(PORT, async () => {
   console.log(`[MasterTech Growth OS] API y Dashboard escuchando en http://localhost:${PORT}`);
+  if (await prisma.user.count() === 0) {
+    console.log('[MasterTech Growth OS] No hay usuarios. Crea la primera empresa y cuenta ceo con POST /api/auth/bootstrap usando este código:');
+    getBootstrapCode();
+  }
   // Iniciar autopilot inmediato cada 2 minutos
   startAutopilot(2);
 });
