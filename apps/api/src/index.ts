@@ -16,6 +16,7 @@ import {
   validateCredentials, createUserRecord, publicUserView, permissionsOf,
   getBootstrapCode, ROLES, ROLE_NAMES, RoleName
 } from './auth';
+import { initPortal, portalDispatch, registerPortalRoutes, refreshPortalUsers } from './portal';
 
 dotenv.config();
 
@@ -23,13 +24,18 @@ const app = express();
 const prisma = new PrismaClient();
 const PORT = process.env.PORT || 4000;
 
+initPortal(prisma);
+
 // CORS: por defecto solo mismo origen. Define MT_CORS_ORIGINS (lista separada por comas) para frontends externos.
 const corsOrigins = (process.env.MT_CORS_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean);
 app.use(cors({ origin: corsOrigins.length ? corsOrigins : false, credentials: true }));
-app.use(express.json());
 
 // Resuelve req.user desde la cookie de sesión en cada request
 app.use(attachUser(prisma));
+
+app.use(portalDispatch);
+
+app.use(express.json());
 
 // Archivos estáticos
 app.use(express.static(path.join(process.cwd(), 'apps/web')));
@@ -107,6 +113,7 @@ app.post('/api/auth/bootstrap', async (req: Request, res: Response) => {
     const user = await createUserRecord(prisma, tenant.id, creds, 'ceo');
     const raw = await issueSession(prisma, user);
     res.setHeader('Set-Cookie', sessionCookieHeader(raw));
+    await refreshPortalUsers();
     res.status(201).json({ message: 'Cuenta inicial creada.', tenant, user: publicUserView(user) });
   } catch (err: any) {
     res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error en bootstrap', details: err.statusCode ? undefined : err.message });
@@ -160,6 +167,7 @@ app.post('/api/auth/users', requirePerm('users:manage'), async (req: Request, re
     const creds = validateCredentials(username, name, password);
     const user = await createUserRecord(prisma, req.user!.tenantId, creds, roleStr as RoleName);
     broadcastEvent('user_created', publicUserView(user), req.user!.tenantId);
+    await refreshPortalUsers();
     res.status(201).json({ message: 'Usuario creado.', user: publicUserView(user) });
   } catch (err: any) {
     res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error creando usuario', details: err.statusCode ? undefined : err.message });
@@ -178,11 +186,14 @@ app.post('/api/auth/users/:id/deactivate', requirePerm('users:manage'), async (r
     }
     const updated = await prisma.user.update({ where: { id: target.id }, data: { active: false } });
     await prisma.session.deleteMany({ where: { userId: target.id } });
+    await refreshPortalUsers();
     res.json({ message: 'Usuario desactivado y sesiones revocadas.', user: publicUserView(updated) });
   } catch (err: any) {
     res.status(err.statusCode || 500).json({ error: err.statusCode ? err.message : 'Error desactivando usuario', details: err.statusCode ? undefined : err.message });
   }
 });
+
+registerPortalRoutes(app, prisma);
 
 // Tenants — cada usuario solo ve su propia empresa
 app.get('/api/tenants', requireAuth, async (req: Request, res: Response) => {

@@ -17,6 +17,7 @@ model Tenant {
   campaigns   Campaign[]
   leads       Lead[]
   users       User[]
+  invites     Invite[]
 }
 
 // 1b. Usuarios con rol por empresa (roles alineados a experiments/market-intelligence/team-auth.mjs)
@@ -106,4 +107,32 @@ model Lead {
 
   @@index([tenantId])
   @@index([assignedToId])
+}
+
+model Invite {
+  id        String   @id @default(uuid())
+  tenantId  String
+  role      String
+  hash      String   @unique
+  expiresAt DateTime
+  used      Boolean  @default(false)
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  tenant    Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  tenantId  String
+  actorId   String   @default("")
+  actor     String   @default("")
+  action    String
+  target    String   @default("")
+  createdAt DateTime @default(now())
+
+  @@index([tenantId])
+  @@index([createdAt])
 }

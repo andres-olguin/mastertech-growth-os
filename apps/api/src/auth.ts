@@ -55,8 +55,8 @@ const MAX_PASSWORD_LENGTH = 128;
 const MIN_PASSWORD_LENGTH = 14;
 const USERNAME_PATTERN = /^[a-z0-9][a-z0-9._-]{2,39}$/;
 
-const digest = (s: string) => createHash('sha256').update(s).digest('hex');
-const newSecret = () => randomBytes(32).toString('base64url');
+export const digest = (s: string) => createHash('sha256').update(s).digest('hex');
+export const newSecret = () => randomBytes(32).toString('base64url');
 const hashPass = (password: string, salt: string) =>
   scryptSync(password, Buffer.from(salt, 'hex'), 32, {
     N: 2 ** 15,

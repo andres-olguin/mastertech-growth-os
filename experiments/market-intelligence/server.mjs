@@ -166,6 +166,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     if (req.method !== "GET" && req.headers["x-mi-token"] !== token) { res.writeHead(403, { "content-type": "application/json" }); return res.end(JSON.stringify({ error: "token inválido" })); }
     chain = chain.then(() => route(req, res, url)).catch(e => { if (!res.headersSent) res.writeHead(e.statusCode || (e instanceof SyntaxError ? 400 : 422), { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); });
   });
-  return { server, db, token, listen: (p = 0) => new Promise((r,reject) => { const fail=e=>reject(e);server.once("error",fail);server.listen(p,"127.0.0.1",()=>{server.removeListener("error",fail);port=server.address().port;r(port)}) }), close: () => new Promise(r => server.close(r)) };
+  const dispatch = (req, res, u) => { chain = chain.then(() => route(req, res, u)).catch(e => { if (!res.headersSent) res.writeHead(e.statusCode || (e instanceof SyntaxError ? 400 : 422), { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); }); return chain; };
+  return { server, db, token, dispatch, listen: (p = 0) => new Promise((r,reject) => { const fail=e=>reject(e);server.once("error",fail);server.listen(p,"127.0.0.1",()=>{server.removeListener("error",fail);port=server.address().port;r(port)}) }), close: () => new Promise(r => server.close(r)) };
 }
 
