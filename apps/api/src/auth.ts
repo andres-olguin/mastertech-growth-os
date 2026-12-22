@@ -47,7 +47,8 @@ declare global {
 }
 
 const COOKIE = 'growthos_session';
-const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // 8 horas, igual que team-auth
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000; // duración máxima desde el inicio de sesión, igual que team-auth
+const SESSION_IDLE_MS = 2 * 60 * 60 * 1000; // se cierra tras 2 horas sin actividad
 const MAX_LOGIN_ATTEMPTS = 10;
 const LOGIN_WINDOW_MS = 60_000;
 const INVALID_CREDENTIALS = 'Credenciales inválidas.';
@@ -86,12 +87,13 @@ function readCookie(req: Request): string {
   return pair ? pair.slice(COOKIE.length + 1) : '';
 }
 
+// Secure: la cookie solo viaja por HTTPS (en localhost los navegadores la aceptan igualmente).
 export function sessionCookieHeader(rawToken: string): string {
-  return `${COOKIE}=${rawToken}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`;
+  return `${COOKIE}=${rawToken}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${SESSION_TTL_MS / 1000}`;
 }
 
 export function clearSessionCookieHeader(): string {
-  return `${COOKIE}=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0`;
+  return `${COOKIE}=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0`;
 }
 
 export const permissionsOf = (role: string): string[] => [
@@ -165,11 +167,15 @@ export async function issueSession(prisma: PrismaClient, user: User): Promise<st
     data: {
       tokenHash: digest(raw),
       userId: user.id,
-      expiresAt: new Date(Date.now() + SESSION_TTL_MS)
+      expiresAt: new Date(Date.now() + SESSION_IDLE_MS)
     }
   });
   return raw;
 }
+
+// Cada uso renueva la sesión por 2 horas, sin pasar de 8 horas desde su inicio.
+const renewedExpiry = (createdAt: Date) =>
+  new Date(Math.min(Date.now() + SESSION_IDLE_MS, createdAt.getTime() + SESSION_TTL_MS));
 
 export async function destroySession(prisma: PrismaClient, req: Request): Promise<void> {
   const raw = readCookie(req);
@@ -187,11 +193,14 @@ export async function loginUser(prisma: PrismaClient, req: Request, input: {
   checkLoginRateLimit(`${req.ip}|${username}`);
 
   const tenantSlug = String(input.tenant ?? '').trim().toLowerCase();
+  if (!tenantSlug) {
+    throw Object.assign(new Error('Indique la empresa.'), {statusCode: 400});
+  }
   const user = await prisma.user.findFirst({
     where: {
       username,
       active: true,
-      ...(tenantSlug ? {tenant: {slug: tenantSlug}} : {})
+      tenant: {slug: tenantSlug}
     }
   });
 
@@ -214,11 +223,13 @@ export function attachUser(prisma: PrismaClient) {
         where: {tokenHash: digest(raw)},
         include: {user: true}
       });
-      if (!session || session.expiresAt <= new Date() || !session.user.active) {
+      const absoluteExpired = !!session && session.createdAt.getTime() + SESSION_TTL_MS <= Date.now();
+      if (!session || absoluteExpired || session.expiresAt <= new Date() || !session.user.active) {
         if (session) await prisma.session.delete({where: {id: session.id}}).catch(() => {
         });
         return next();
       }
+      await prisma.session.update({where: {id: session.id}, data: {expiresAt: renewedExpiry(session.createdAt)}});
       const {user} = session;
       req.user = {id: user.id, tenantId: user.tenantId, username: user.username, name: user.name, role: user.role};
       next();

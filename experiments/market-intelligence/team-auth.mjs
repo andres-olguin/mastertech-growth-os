@@ -19,7 +19,7 @@ const digest = s => createHash("sha256").update(s).digest("hex");
 const safeEq = (a,b) => typeof a==="string" && typeof b==="string" && a.length===b.length && timingSafeEqual(Buffer.from(a),Buffer.from(b));
 const newSecret = () => randomBytes(32).toString("base64url");
 const hashPass = (password,salt) => scryptSync(password,Buffer.from(salt,"hex"),32,{N:2**15,r:8,p:1,maxmem:64*1024*1024}).toString("hex");
-const userView = u => ({id:u.id,username:u.username,name:u.name,role:u.role,roleLabel:ROLE_NAMES[u.role],active:u.active});
+const userView = u => ({id:u.id,tenantId:"local",username:u.username,name:u.name,role:u.role,roleLabel:ROLE_NAMES[u.role],active:u.active});
 const COOKIE="growth_team_session";
 const LOGIN_TTL=8*60*60*1000;
 const INVALID="Credenciales o código de acceso inválidos.";

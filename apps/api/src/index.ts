@@ -521,6 +521,5 @@ app.listen(PORT, async () => {
     console.log('[MasterTech Growth OS] No hay usuarios. Crea la primera empresa y cuenta ceo con POST /api/auth/bootstrap usando este código:');
     getBootstrapCode();
   }
-  // Iniciar autopilot inmediato cada 2 minutos
-  startAutopilot(2);
+  // El autopilot no arranca solo: se enciende explícitamente con POST /api/autopilot/start.
 });

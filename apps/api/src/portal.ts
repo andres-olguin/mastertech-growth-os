@@ -92,7 +92,7 @@ function makeAuthAdapter() {
     current: (req: any) => (req.user ? userView(req.user) : null),
     record: (actor: PortalUser | null, action: string, target = '') =>
       recordAudit(actor?.tenantId || '', actor, action, target),
-    list: () => usersCache.map(u => ({...u})),
+    list: (actor: PortalUser | null) => usersCache.filter(u => !!actor?.tenantId && u.tenantId === actor.tenantId).map(u => ({...u})),
     setup: notRouted('setup'), login: notRouted('login'), claim: notRouted('claim'),
     logout: notRouted('logout'), invite: notRouted('invite'), deactivate: notRouted('deactivate'),
     revokeInvite: notRouted('revokeInvite'), invites: () => [], audit: () => []
@@ -103,22 +103,26 @@ export function initPortal(prisma: PrismaClient): Promise<void> {
   prismaRef = prisma;
   if (!ready) {
     ready = (async () => {
-      const [{createApp}, {openStore}, teamAuth] = await Promise.all([
+      const [{createApp}, {openStore, defaultRealPath}, teamAuth] = await Promise.all([
         miImport('server.mjs'),
         miImport('storage.mjs'),
         miImport('team-auth.mjs')
       ]);
-      const store = openStore({
-        real: process.env.MI_REAL === '1',
-        path: process.env.MI_DB,
-        env: process.env
-      });
+      const real = process.env.MI_REAL === '1';
+      const dataDir = real
+        ? path.dirname(defaultRealPath(process.env))
+        : path.join(MI_DIR, '.data', 'portal');
+      const storeFor = (tenantId: string) => {
+        if (!/^[A-Za-z0-9_-]{1,64}$/.test(tenantId)) throw Object.assign(new Error('Empresa no válida.'), {statusCode: 403});
+        const file = real ? `real-market-intel-${tenantId}.enc` : `${tenantId}.json`;
+        return openStore({real, path: path.join(dataDir, file), env: process.env});
+      };
       await refreshPortalUsers();
-      const miApp = createApp({store, auth: makeAuthAdapter()});
+      const miApp = createApp({storeFor, auth: makeAuthAdapter()});
       ctx = {
         dispatch: miApp.dispatch,
         token: miApp.token,
-        storeMode: store.mode,
+        storeMode: real ? 'real' : 'synthetic',
         permissions: teamAuth.permissions,
         has: teamAuth.has
       };

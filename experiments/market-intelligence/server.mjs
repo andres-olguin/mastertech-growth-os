@@ -38,11 +38,22 @@ const summary = c => ({ id: c.id, name: c.name, country: c.country, region: c.re
   score: c.scoring.score, priority: c.scoring.priority, confidence: c.scoring.confidence, scoreFactors: c.scoring.factors.map(({ factor, points, max, reason }) => ({ factor, points, max, reason })), services: c.scoring.services.map(s => s.service), doNotContact: c.doNotContact,
   next: c.followups.filter(f => !f.done).map(f => f.date).sort()[0] || "", payDate: c.opp?.payDate || "", webAudited: !!c.web });
 
-export function createApp({ store, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false, auth = null, access = null } = {}) {
+export function createApp({ store, storeFor = null, now = () => new Date(), env = process.env, fetchImpl = globalThis.fetch, allowLocalAudit = false, auth = null, access = null } = {}) {
   if(access && (!auth || typeof access.verifyRequest !== "function" || !access.publicHost))throw Error("El modo portal requiere cuentas (--team), un dominio público y Cloudflare Access.");
-  const db = store.load(); const token = randomBytes(24).toString("hex"); let port = 0; let chain = Promise.resolve(); let lastDiscover = 0;
+  const token = randomBytes(24).toString("hex"); let port = 0; let chain = Promise.resolve(); let lastDiscover = 0;
+  // Cada tenant tiene su propia base: las empresas, seguimientos, alianzas y uso de IA nunca se mezclan entre organizaciones.
+  // Las solicitudes van en cadena (chain), así que el tenant activo se fija al inicio de cada solicitud.
+  const loaded = new Map(); let db = null; let curStore = store;
+  const storeOf = tenantId => { if (storeFor) return storeFor(tenantId); if (tenantId !== "local" || !store) throw Object.assign(Error("Empresa no configurada."), {statusCode:403}); return store; };
+  const useTenant = user => {
+    const tenantId = auth ? user?.tenantId : "local";
+    if (!tenantId) throw Object.assign(Error("Permiso insuficiente."),{statusCode:403});
+    if (!loaded.has(tenantId)) { const s = storeOf(tenantId); loaded.set(tenantId, { store: s, db: s.load() }); }
+    const entry = loaded.get(tenantId); curStore = entry.store; db = entry.db;
+  };
+  if (!auth) useTenant(null);
   const html = readFileSync(join(here, "ui.html"), "utf8");
-  const persist = () => store.save(db);
+  const persist = () => curStore.save(db);
   const today = () => now().toISOString().slice(0, 10);
   const allowed = (user,p) => !auth || has(user,p);
   const requirePermission = (user,p) => { if(!allowed(user,p))throw Object.assign(Error("Permiso insuficiente."),{statusCode:403}); };
@@ -63,7 +74,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
   };
   const facets = user => { const f = { country: {}, region: {}, city: {}, industry: {}, size: {}, stage: {}, service: {} };
     for (const c of scoped(user)) { for (const k of ["country", "region", "city", "industry", "size", "stage"]) f[k][c[k]] = (f[k][c[k]] || 0) + 1; for (const s of c.scoring.services) f.service[s.service] = (f.service[s.service] || 0) + 1; } return f; };
-  const status = user => { const g = geminiConfig(env),usage=geminiUsage(db,g,today()); return { mode: store.mode, companies: scoped(user).length, user:auth?user:null, teamMode:!!auth, permissions:auth?permissions(user.role):permissions("ceo"), today:today(), gemini: allowed(user,"settings") ? { enabled: g.enabled, ...usage } : { enabled:false, available:g.enabled && !usage.pausaHasta && usage.restantes.porDia>0 },
+  const status = user => { const g = geminiConfig(env),usage=geminiUsage(db,g,today()); return { mode: curStore.mode, companies: scoped(user).length, user:auth?user:null, teamMode:!!auth, permissions:auth?permissions(user.role):permissions("ceo"), today:today(), gemini: allowed(user,"settings") ? { enabled: g.enabled, ...usage } : { enabled:false, available:g.enabled && !usage.pausaHasta && usage.restantes.porDia>0 },
 
     stages: STAGES, channels: CHANNELS, decisor: Object.keys(DECISOR), adapters: Object.keys(ADAPTERS), discover: { categories: Object.fromEntries(Object.entries(CATEGORIES).map(([k, v]) => [k, v.label])), website: WEBSITE, communes: SUGGESTED_COMMUNES, attribution: OSM_ATTRIBUTION }, catalog: Object.values(CATALOG).map(s => ({ code: s.code, label: s.label, division:s.division, estado: s.estado, ofrecible: isOffered(s.code) })) }; };
   const priority = user => scoped(user).filter(c => !c.doNotContact && !FINAL.has(c.stage) && c.scoring.services.length && c.scoring.services.some(s => isSellable(s.estado)))
@@ -94,7 +105,9 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
       const input=JSON.parse(text||"{}");const r=p.endsWith("/setup")?auth.setup(input):p.endsWith("/claim")?auth.claim(input):auth.login(input);return send(200,{user:r.user},"application/json",{"set-cookie":r.cookie});
     }
     if(auth&&!user)return send(401,{error:"Inicie sesión."});
-    if(m==="GET"&&p==="/api/team"){if(!auth)return send(404,{error:"Cuentas desactivadas."});if(!has(user,"team")&&!has(user,"directory")&&!has(user,"assign"))return send(403,{error:"Permiso insuficiente."});return send(200,{users:auth.list(),roles:ROLE_NAMES,...(has(user,"team")?{invites:auth.invites()}: {})})}
+    if(auth)useTenant(user);
+    const teamOf = actor => auth.list(actor).filter(u=>u.tenantId===actor.tenantId);
+    if(m==="GET"&&p==="/api/team"){if(!auth)return send(404,{error:"Cuentas desactivadas."});if(!has(user,"team")&&!has(user,"directory")&&!has(user,"assign"))return send(403,{error:"Permiso insuficiente."});return send(200,{users:teamOf(user),roles:ROLE_NAMES,...(has(user,"team")?{invites:auth.invites()}: {})})}
     if(m==="GET"&&p==="/api/audit"){requirePermission(user,"audit");return auth?send(200,auth.audit()):send(404,{error:"Cuentas desactivadas."})}
     if (m === "GET" && p === "/api/status") return send(200, status(user));
     if (m === "GET" && p === "/api/companies") {requirePermission(user,"portfolio");return send(200,{items:filter(q,user).map(c=>summaryFor(c,user)),facets:facets(user)})}
@@ -121,7 +134,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     }
     if(p==="/api/partners"){requirePermission(user,"alliances_admin");const r=upsertPartner(db,b,{by:user?.username||"local",now:now()});persist();if(auth)auth.record(user,"partner.update",r.id);return send(200,r)}
     if (p === "/api/discover/osm") { requirePermission(user, "import");
-      if (store.mode !== "real") return send(400, { error: "La búsqueda de empresas reales solo está disponible con datos reales (inicie sin -Sintetico)." });
+      if (curStore.mode !== "real") return send(400, { error: "La búsqueda de empresas reales solo está disponible con datos reales (inicie sin -Sintetico)." });
       const t = Date.now(); if (t - lastDiscover < 20000) return send(429, { error: "Espera unos segundos entre búsquedas (política de uso de OpenStreetMap)." }); lastDiscover = t;
       const found = await discoverOsm({ commune: b.commune, category: b.category, website: b.website, limit: b.limit, fetchImpl });
       const r = importRows(db, found.rows, { now: now() }); persist(); if (auth) auth.record(user, "company.discover", String(b.commune || "") + ":" + r.added);
@@ -130,7 +143,7 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
       const rows = ad === "csv" ? parseCsv(text) : ADAPTERS[ad](text, { country: b.pais || "", map: b.map, source: b.source }); const r = importRows(db, rows, { now: now(), limit: b.limit && Number(b.limit) }); persist(); if(auth)auth.record(user,"company.import",String(r.added)); return send(200, r); }
     if (!(mm = p.match(/^\/api\/company\/([\w-]+)\/(stage|contact|opportunity|followup|followup-done|draft|audit|assign|referral|referral-status)$/))) return send(404, { error: "no encontrado" });
     requirePermission(user,"portfolio");const c=getCompany(mm[1],user),id=c.id;
-    if(mm[2]==="assign"){if(!auth)return send(404,{error:"Cuentas desactivadas."});requirePermission(user,"assign");const assignee=auth.list().find(u=>u.id===b.ownerId&&u.active&&["coo","seller","ceo"].includes(u.role));if(b.ownerId&&!assignee)return send(400,{error:"Responsable inválido."});c.ownerId=assignee?.id||null;persist();auth.record(user,"company.assign",id);return send(200,{ok:true,company:summaryFor(c,user)})}
+    if(mm[2]==="assign"){if(!auth)return send(404,{error:"Cuentas desactivadas."});requirePermission(user,"assign");const assignee=teamOf(user).find(u=>u.id===b.ownerId&&u.active&&["coo","seller","ceo"].includes(u.role));if(b.ownerId&&!assignee)return send(400,{error:"Responsable inválido."});c.ownerId=assignee?.id||null;persist();auth.record(user,"company.assign",id);return send(200,{ok:true,company:summaryFor(c,user)})}
     if(mm[2]==="referral"||mm[2]==="referral-status"){requirePermission(user,"alliances");const by=user?.username||"local";
       const r=mm[2]==="referral"?addReferral(db,id,b,{by,now:now()}):setReferralStatus(db,id,String(b.id||""),b.status,{by,now:now()});persist();if(auth)auth.record(user,"company."+mm[2],id);return send(200,{ok:true,referral:r})}
     requirePermission(user,"edit");
@@ -167,6 +180,6 @@ export function createApp({ store, now = () => new Date(), env = process.env, fe
     chain = chain.then(() => route(req, res, url)).catch(e => { if (!res.headersSent) res.writeHead(e.statusCode || (e instanceof SyntaxError ? 400 : 422), { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); });
   });
   const dispatch = (req, res, u) => { chain = chain.then(() => route(req, res, u)).catch(e => { if (!res.headersSent) res.writeHead(e.statusCode || (e instanceof SyntaxError ? 400 : 422), { "content-type": "application/json" }); res.end(JSON.stringify({ error: e.message })); }); return chain; };
-  return { server, db, token, dispatch, listen: (p = 0) => new Promise((r,reject) => { const fail=e=>reject(e);server.once("error",fail);server.listen(p,"127.0.0.1",()=>{server.removeListener("error",fail);port=server.address().port;r(port)}) }), close: () => new Promise(r => server.close(r)) };
+  return { server, get db() { return db; }, token, dispatch, listen: (p = 0) => new Promise((r,reject) => { const fail=e=>reject(e);server.once("error",fail);server.listen(p,"127.0.0.1",()=>{server.removeListener("error",fail);port=server.address().port;r(port)}) }), close: () => new Promise(r => server.close(r)) };
 }
 
