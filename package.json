@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "dev:api": "tsx apps/api/src/index.ts",
+    "seed:tenants": "tsx apps/api/scripts/seed-tenants.ts",
     "dev:desktop": "electron apps/desktop/main.js",
     "build": "tsc",
     "postinstall": "prisma generate --schema packages/database/prisma/schema.prisma",
