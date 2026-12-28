@@ -8,7 +8,7 @@ import { calculateLeadScore, ScoringCriteria } from './scoring';
 import { addSSEClient, broadcastEvent } from './events';
 import { scrapeLocalProspects } from './scraper';
 import { generateOrganicCampaigns } from './contentEngine';
-import { startAutopilot, stopAutopilot, getAutopilotStatus } from './autopilot';
+import { startAutopilot, stopAutopilot, getAutopilotStatus, autopilotAllowed } from './autopilot';
 import {
   attachUser, requireAuth, requirePerm, resolveOwnTenant, has,
   loginUser, issueSession, destroySession,
@@ -64,6 +64,9 @@ app.get('/api/autopilot/status', requireAuth, (req: Request, res: Response) => {
 });
 
 app.post('/api/autopilot/start', requirePerm('autopilot:manage'), (req: Request, res: Response) => {
+  if (!autopilotAllowed()) {
+    return res.status(423).json({error: 'Autopilot desactivado por configuración (AUTOPILOT_ENABLED).', active: false});
+  }
   startAutopilot(2); // 2 minutos por ciclo para máxima actividad
   res.json({ message: 'Autopilot encendido', active: true });
 });

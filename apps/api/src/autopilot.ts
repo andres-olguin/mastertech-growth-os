@@ -28,6 +28,11 @@ export function getAutopilotStatus(): boolean {
   return autopilotActive;
 }
 
+// Apagado por defecto: solo se puede encender con AUTOPILOT_ENABLED=1 en el entorno del servidor.
+export function autopilotAllowed(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.AUTOPILOT_ENABLED === '1';
+}
+
 export function stopAutopilot() {
   if (!autopilotActive) return false;
   autopilotActive = false;
